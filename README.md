@@ -13,7 +13,7 @@ Sans réseau, sans permission, sans donnée personnelle.
 
 ## SMITH Launcher V2 — chantier de développement
 
-**État : cadrage initial, aucune fonctionnalité V2 validée.** La branche de travail est
+**État : rôle HOME et catalogue implémentés, validation CI et téléphone en attente.** La branche de travail est
 `feature/smith-launcher-v2`. La version actuelle reste un pack d'icônes et un widget :
 elle ne déclare pas encore le rôle d'application d'accueil Android. Préserver la V1 et
 ses fonctionnalités pendant toute la migration.
@@ -31,9 +31,9 @@ Créer des assets originaux ou sous licence compatible, documenter leur provenan
 
 | ID | État | Périmètre | Critères d'acceptation |
 |---|---|---|---|
-| V2-00 | À faire | Audit du code et baseline | Inventaire des écrans, manifest, CI, tests, build V1 ; consigner les résultats et les obstacles réels. |
-| V2-01 | À faire | Rôle HOME | Activité d'accueil avec MAIN/HOME/DEFAULT, sélection via le mécanisme Android, retour Home fonctionnel ; préserver le pack d'icônes et son activité. |
-| V2-02 | À faire | Catalogue d'applications | Détecter les activités lançables via les API Android et la visibilité minimale nécessaire ; recherche, ouverture, rafraîchissement installation/désinstallation ; gérer les cas vides et erreurs. |
+| V2-00 | En cours | Audit du code et baseline | Inventaire des écrans, manifest, CI, tests, build V1 ; consigner les résultats et les obstacles réels. |
+| V2-01 | Implémenté/non validé | Rôle HOME | Activité d'accueil avec MAIN/HOME/DEFAULT, sélection via le mécanisme Android, retour Home fonctionnel ; préserver le pack d'icônes et son activité. |
+| V2-02 | Implémenté/non validé | Catalogue d'applications | Détecter les activités lançables via les API Android et la visibilité minimale nécessaire ; recherche, ouverture, rafraîchissement installation/désinstallation ; gérer les cas vides et erreurs. |
 | V2-03 | À faire | Design dark original | Accueil Compose noir/graphite, heure et date dynamiques, état batterie, typographie lisible ; thème, fond et contraste configurables. Ne pas copier le placement exact des références. |
 | V2-04 | À faire | Menu latéral | Raccourcis favoris configurable, tiroir ouvrable par geste et bouton accessible, animations réversibles, fermeture par Back, pas de conflit majeur avec gestes système ; état sauvegardé. |
 | V2-05 | À faire | Média | Afficher la session média active et commandes usuelles lorsque l'accès Android est autorisé ; état vide, permission refusée et application absente gérés ; consentement explicite. |
@@ -69,8 +69,18 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
 
 - 2026-12-26 — cadrage V2 ; branche créée depuis main ; README et instructions agents
   ajoutés. État de compilation V2 et essais sur téléphone non vérifiés.
-- Prochaine action : V2-00, puis V2-01/V2-02. Une fois HOME et le catalogue fonctionnels,
-  produire un APK debug de test avant d'implémenter les fonctionnalités optionnelles.
+- 2026-12-26 — audit par GitHub : manifeste V1 sans HOME, activité pack, widget,
+  catalogue statique, thème Compose, CI JDK 17 / Gradle / SDK 35. Clone local échoué
+  (certificat SSL auto-signé), JDK disponible 21 seulement, SDK Android/adb absents :
+  baseline Gradle non exécutée localement. CI existante déclenchée par pull_request.
+- 2026-12-26 — V2-01/02 implémentation initiale (commits bd2a8d9 à a270da2) :
+  nouvelle activité HOME séparée, recherche et lancement par composant, rafraîchissement
+  au retour/événements d'installation, accès aux réglages HOME pour revenir à l'ancien
+  launcher, visibilité limitée MAIN/LAUNCHER régénérée, traductions FR/EN et test JVM.
+  Le catalogue est limité au profil courant. Tests et APK non encore vérifiés ;
+  essais de choix HOME, installation/désinstallation et gestes requis sur téléphone.
+- Prochaine action : vérifier CI sur une PR brouillon, corriger build/lint/tests si
+  nécessaire puis V2-03/04. Ne pas traiter les intégrations optionnelles avant cet essai.
 
 ## Installer
 
