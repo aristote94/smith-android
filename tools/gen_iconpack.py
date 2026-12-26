@@ -125,12 +125,12 @@ def queries_block() -> str:
         "    <!-- BEGIN generated queries -->\n"
         f"    <!-- {BANNER} -->\n"
         "    <queries>\n"
-        f"{items}\\n"
-        '        <intent>\\n'
-        '            <action android:name="android.intent.action.MAIN" />\\n'
-        '            <category android:name="android.intent.category.LAUNCHER" />\\n'
-        '        </intent>\\n'
-        "    </queries>\\n"
+        f"{items}\n"
+        '        <intent>\n'
+        '            <action android:name="android.intent.action.MAIN" />\n'
+        '            <category android:name="android.intent.category.LAUNCHER" />\n'
+        '        </intent>\n'
+        "    </queries>\n"
         "    <!-- END generated queries -->"
     )
 
