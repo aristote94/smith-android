@@ -1,0 +1,24 @@
+package fr.smith.android.launcher
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class LauncherPreferencesTest {
+    @Test fun favouritesRemainOrderedAndUnique() {
+        val initial = LauncherPreferences()
+        val state = initial.toggleFavourite("a/A").toggleFavourite("b/B")
+            .toggleFavourite("a/A").toggleFavourite("a/A")
+        assertEquals(listOf("b/B", "a/A"), state.favourites)
+        assertEquals(emptyList<String>(), initial.favourites)
+    }
+
+    @Test fun changingFavouritePreservesAppearance() {
+        val initial = LauncherPreferences(
+            palette = LauncherPalette.GRAPHITE,
+            smithIcons = false,
+            compactClock = true,
+            wallpaperUri = "content://example/image",
+        )
+        assertEquals(initial.copy(favourites = listOf("a/A")), initial.toggleFavourite("a/A"))
+    }
+}
