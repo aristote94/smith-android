@@ -3,8 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        Aucune permission. L'application ne lit rien, n'écrit rien, ne sort pas du téléphone.
-        Toute permission ajoutée ici doit être justifiée dans la revue de code.
+        Aucun uses-permission. Les préférences et la photo choisie restent locales.
+        La liaison du service média est protégée par Android et nécessite consentement explicite.
     -->
 
     <!-- BEGIN generated queries -->
@@ -32,6 +32,10 @@
         <package android:name="com.openai.chatgpt" />
         <package android:name="io.homeassistant.companion.android" />
         <package android:name="com.netflix.mediaclient" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
     <!-- END generated queries -->
 
@@ -85,6 +89,30 @@
                 android:name="com.teslacoilsw.launcher.THEME"
                 android:value="true" />
         </activity>
+
+        <!-- Rôle HOME distinct du point d'entrée historique du pack d'icônes. -->
+        <activity
+            android:name=".launcher.SmithHomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Permission de liaison système, non demandée comme uses-permission. -->
+        <service
+            android:name=".launcher.SmithMediaListener"
+            android:exported="false"
+            android:label="@string/launcher_media_service"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <receiver
             android:name=".widget.SmithWidgetReceiver"
