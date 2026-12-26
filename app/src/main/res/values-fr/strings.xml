@@ -30,4 +30,9 @@
     <string name="toast_app_not_installed">%1$s n\'est pas installée</string>
     <string name="state_loading">Chargement…</string>
     <string name="state_error">Données indisponibles</string>
+    <string name="launcher_home_settings">Écran d\'accueil</string>
+    <string name="launcher_search">Rechercher une application</string>
+    <string name="launcher_retry">Réessayer</string>
+    <string name="launcher_empty">Aucune application correspondante</string>
+    <string name="launcher_open_failed">Impossible d\'ouvrir l\'application</string>
 </resources>
