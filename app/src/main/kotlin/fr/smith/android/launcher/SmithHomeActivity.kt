@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.smith.android.MainActivity
 import fr.smith.android.R
 import fr.smith.android.ui.theme.SmithTheme
@@ -57,11 +58,13 @@ class SmithHomeActivity : ComponentActivity() {
         preferences = preferenceStore.read()
         setContent {
             SmithTheme {
+                val media by LauncherMedia.state.collectAsStateWithLifecycle()
                 SmithLauncherScreen(
                     entries = entries,
                     failed = failed,
                     preferences = preferences,
                     resetToken = resetToken,
+                    media = media,
                     actions = LauncherActions(
                         launch = ::openApp,
                         retry = ::refresh,
@@ -70,6 +73,10 @@ class SmithHomeActivity : ComponentActivity() {
                         preferences = ::savePreferences,
                         chooseWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },
                         clearWallpaper = ::clearWallpaper,
+                        mediaSettings = ::openMediaSettings,
+                        mediaToggle = LauncherMedia::toggle,
+                        mediaPrevious = LauncherMedia::previous,
+                        mediaNext = LauncherMedia::next,
                     ),
                 )
             }
@@ -137,6 +144,14 @@ class SmithHomeActivity : ComponentActivity() {
             startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
         } catch (_: ActivityNotFoundException) {
             startActivity(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    private fun openMediaSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.launcher_media_settings_unavailable, Toast.LENGTH_SHORT).show()
         }
     }
 
