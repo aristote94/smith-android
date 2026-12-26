@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -278,6 +279,15 @@ private fun LauncherSettings(preferences: LauncherPreferences, actions: Launcher
             Text(stringResource(R.string.launcher_choose_wallpaper))
         }
         if (preferences.wallpaperUri != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val contrastLabel = stringResource(R.string.launcher_high_contrast)
+                Text(contrastLabel, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = preferences.highContrast,
+                    onCheckedChange = { actions.preferences(preferences.copy(highContrast = it)) },
+                    modifier = Modifier.semantics { contentDescription = contrastLabel },
+                )
+            }
             TextButton(onClick = actions.clearWallpaper) { Text(stringResource(R.string.launcher_clear_wallpaper)) }
         }
         OutlinedButton(

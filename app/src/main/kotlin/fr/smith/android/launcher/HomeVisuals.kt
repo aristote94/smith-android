@@ -85,7 +85,7 @@ internal fun HomeBackdrop(preferences: LauncherPreferences) {
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
             )
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)))
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (preferences.highContrast) 0.82f else 0.6f)))
         }
     }
 }

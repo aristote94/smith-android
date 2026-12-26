@@ -17,6 +17,7 @@ class LauncherPreferencesTest {
             palette = LauncherPalette.GRAPHITE,
             smithIcons = false,
             compactClock = true,
+            highContrast = true,
             wallpaperUri = "content://example/image",
         )
         assertEquals(initial.copy(favourites = listOf("a/A")), initial.toggleFavourite("a/A"))

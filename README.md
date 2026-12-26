@@ -39,7 +39,7 @@ Créer des assets originaux ou sous licence compatible, documenter leur provenan
 | V2-05 | À faire | Média | Afficher la session média active et commandes usuelles lorsque l'accès Android est autorisé ; état vide, permission refusée et application absente gérés ; consentement explicite. |
 | V2-06 | Implémenté/non validé | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
 | V2-07 | À faire | Home Assistant (optionnel) | Conserver HomeRepository, mode démo clairement identifié ; intégration réelle séparée, URL configurable, secrets hors dépôt et stockés de façon sûre, états offline et erreurs. Aucune connexion par défaut. |
-| V2-08 | À faire | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
+| V2-08 | En cours | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
 
 ### Contraintes techniques
 
@@ -89,6 +89,13 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   ou grande, sélection photo via sélecteur Android et autorisation URI persistante.
   Aucun accès général au stockage. Repli visuel si document inaccessible. Tests JVM des
   favoris ajoutés. Nouvelle CI en attente ; aucun test sur téléphone ni profilage 120 Hz.
+- 2026-12-26 — V2-03/08 depuis ae0b269. LauncherPreferences, HomeVisuals,
+  SmithLauncherScreen et strings.xml FR/EN ajoutent un contraste renforcé persistant
+  pour les photos. LauncherPreferencesTest couvre sa conservation. LauncherDrawerTest
+  vérifie la réinitialisation de la recherche au signal HOME et le lancement d’un favori.
+  XML FR/EN vérifiés. `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`
+  bloqué au téléchargement de Gradle 8.11.1 (`java.net.ConnectException: Connection refused`).
+  JDK 21 seul, SDK 35 et adb absents. Tests instrumentés et essais physiques non exécutés.
 - Prochaine action : vérifier la nouvelle CI, corriger d'éventuels échecs, puis V2-05
   (média avec consentement) et V2-08. V2-07 demeure optionnel.
 

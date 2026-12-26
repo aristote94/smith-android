@@ -64,4 +64,5 @@
     <string name="launcher_clock_compact">Clock: compact</string>
     <string name="launcher_clock_large">Clock: large</string>
     <string name="launcher_open_pack">Open SMITH icon pack</string>
+    <string name="launcher_high_contrast">Increase photo contrast for text</string>
 </resources>

@@ -11,6 +11,7 @@ data class LauncherPreferences(
     val favourites: List<String> = emptyList(),
     val wallpaperUri: String? = null,
     val compactClock: Boolean = false,
+    val highContrast: Boolean = false,
 ) {
     fun toggleFavourite(key: String): LauncherPreferences = copy(
         favourites = if (key in favourites) favourites.filterNot { it == key } else favourites + key,
@@ -29,6 +30,7 @@ class LauncherPreferenceStore(context: Context) {
         favourites = storage.getString("favourites", "").orEmpty()
             .lineSequence().filter { it.isNotBlank() }.distinct().toList(),
         wallpaperUri = storage.getString("wallpaper_uri", null),
+        highContrast = storage.getBoolean("high_contrast", false),
         compactClock = storage.getBoolean("compact_clock", false),
     )
 
@@ -38,6 +40,7 @@ class LauncherPreferenceStore(context: Context) {
             .putBoolean("smith_icons", value.smithIcons)
             .putString("favourites", value.favourites.joinToString("\n"))
             .putString("wallpaper_uri", value.wallpaperUri)
+            .putBoolean("high_contrast", value.highContrast)
             .putBoolean("compact_clock", value.compactClock)
             .apply()
     }

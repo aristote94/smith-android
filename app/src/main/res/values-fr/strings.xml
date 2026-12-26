@@ -53,4 +53,5 @@
     <string name="launcher_clock_compact">Horloge : compacte</string>
     <string name="launcher_clock_large">Horloge : grande</string>
     <string name="launcher_open_pack">Ouvrir le pack d’icônes SMITH</string>
+    <string name="launcher_high_contrast">Renforcer le contraste du texte sur la photo</string>
 </resources>
