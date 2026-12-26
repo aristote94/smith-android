@@ -72,7 +72,7 @@ class SmithHomeActivity : ComponentActivity() {
                         pack = { startActivity(Intent(this, MainActivity::class.java)) },
                         preferences = ::savePreferences,
                         chooseWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },
-                        clearWallpaper = ::clearWallpaper,
+                        clearWallpaper = ::clearSelectedWallpaper,
                         mediaSettings = ::openMediaSettings,
                         mediaToggle = LauncherMedia::toggle,
                         mediaPrevious = LauncherMedia::previous,
@@ -172,7 +172,7 @@ class SmithHomeActivity : ComponentActivity() {
         }
     }
 
-    private fun clearWallpaper() {
+    private fun clearSelectedWallpaper() {
         val previous = preferences.wallpaperUri
         savePreferences(preferences.copy(wallpaperUri = null))
         releaseWallpaper(previous)
