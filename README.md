@@ -1,7 +1,8 @@
 # SMITH Android
 
 Pack d'icônes Android au style industriel sobre, accompagné d'un widget d'accueil.
-Sans réseau, sans permission, sans donnée personnelle.
+La branche V2 ajoute un launcher autonome, sans réseau ni root. Les préférences sont locales ;
+l'accès aux sessions médias est facultatif et nécessite le consentement Android.
 
 | | |
 |---|---|
@@ -13,10 +14,9 @@ Sans réseau, sans permission, sans donnée personnelle.
 
 ## SMITH Launcher V2 — chantier de développement
 
-**État : première CI HOME/catalogue verte ; accueil et personnalisation implémentés, nouvelle CI et téléphone en attente.** La branche de travail est
-`feature/smith-launcher-v2`. La version actuelle reste un pack d'icônes et un widget :
-elle ne déclare pas encore le rôle d'application d'accueil Android. Préserver la V1 et
-ses fonctionnalités pendant toute la migration.
+**État : MVP V2-01 à V2-06 implémenté ; première CI HOME/catalogue verte, validation du lot complet et téléphone en attente.** La branche de travail est
+`feature/smith-launcher-v2`. La branche `main` reste le pack d'icônes et widget V1 ;
+la V2 déclare le rôle HOME sans supprimer le point d'entrée historique.
 
 ### Objectif produit
 
@@ -36,7 +36,7 @@ Créer des assets originaux ou sous licence compatible, documenter leur provenan
 | V2-02 | Implémenté/non validé | Catalogue d'applications | Détecter les activités lançables via les API Android et la visibilité minimale nécessaire ; recherche, ouverture, rafraîchissement installation/désinstallation ; gérer les cas vides et erreurs. |
 | V2-03 | Implémenté/non validé | Design dark original | Accueil Compose noir/graphite, heure et date dynamiques, état batterie, typographie lisible ; thème, fond et contraste configurables. Ne pas copier le placement exact des références. |
 | V2-04 | Implémenté/non validé | Menu latéral | Raccourcis favoris configurable, tiroir ouvrable par geste et bouton accessible, animations réversibles, fermeture par Back, pas de conflit majeur avec gestes système ; état sauvegardé. |
-| V2-05 | À faire | Média | Afficher la session média active et commandes usuelles lorsque l'accès Android est autorisé ; état vide, permission refusée et application absente gérés ; consentement explicite. |
+| V2-05 | Implémenté/non validé | Média | Afficher la session média active et commandes usuelles lorsque l'accès Android est autorisé ; état vide, permission refusée et application absente gérés ; consentement explicite. |
 | V2-06 | Implémenté/non validé | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
 | V2-07 | À faire | Home Assistant (optionnel) | Conserver HomeRepository, mode démo clairement identifié ; intégration réelle séparée, URL configurable, secrets hors dépôt et stockés de façon sûre, états offline et erreurs. Aucune connexion par défaut. |
 | V2-08 | En cours | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
@@ -96,8 +96,14 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   XML FR/EN vérifiés. `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`
   bloqué au téléchargement de Gradle 8.11.1 (`java.net.ConnectException: Connection refused`).
   JDK 21 seul, SDK 35 et adb absents. Tests instrumentés et essais physiques non exécutés.
-- Prochaine action : vérifier la nouvelle CI, corriger d'éventuels échecs, puis V2-05
-  (média avec consentement) et V2-08. V2-07 demeure optionnel.
+- 2026-12-26 — V2-05 (edbbd94 à fd2334c) : LauncherMedia, SmithMediaListener,
+  MediaReadout, actions HOME, manifeste et traductions FR/EN. Service lié par Android
+  après consentement ; aucune lecture des notifications ni conservation des métadonnées,
+  commandes seulement si la session annonce les actions supportées. Tests JVM des drapeaux
+  de lecture/pause/précédent/suivant ajoutés. Le run #9 précédent a été annulé après le
+  commit 50d1dd7 (contraste/tests UI) ; le run du lot complet est à vérifier.
+- Prochaine action : V2-08, vérifier la CI du dernier SHA, corriger les échecs éventuels,
+  documenter l'artefact APK et les tests physiques restants. V2-07 demeure optionnel.
 
 ### Essai du launcher V2 (APK debug)
 
@@ -108,6 +114,28 @@ Pour revenir à l'ancien launcher : Personnaliser → Écran d'accueil, puis sé
 l'application précédente. Le pack V1 reste accessible depuis le menu Personnaliser.
 Le debug (`fr.smith.android.debug`) peut cohabiter avec le release (`fr.smith.android`).
 Ne pas confondre compilation réussie et validation des interactions sur téléphone.
+
+#### Média (facultatif)
+
+Dans Personnaliser → Accès multimédia, lire le texte d'information puis ouvrir les
+réglages Android. Android donne un accès étendu aux notifications à un service approuvé ;
+SMITH ne consulte que les sessions médias actives via MediaSessionManager, sans lire
+ni stocker le contenu des notifications, sans réseau et sans permission privilégiée.
+L'utilisateur peut refuser ou révoquer cet accès : les autres fonctions restent disponibles.
+Les commandes ne sont activées que si la session les expose. Certaines apps ou appareils
+peuvent ne pas fournir de session ou d'accès compatible.
+
+#### Vérifications physiques avant une release (à faire)
+
+- Installer le debug en parallèle de V1 ; sélectionner SMITH dans les réglages HOME,
+  utiliser Home/Back, remettre le launcher précédent et vérifier le pack et le widget V1.
+- Installer/désinstaller une app ; vérifier le catalogue, la recherche, la sélection des favoris.
+- Tiroir : ouverture par bouton et glissement, fermeture par Back, rotation, clavier,
+  grandes polices et TalkBack ; vérifier l'absence de conflit avec les gestes système.
+- Thème : redémarrage, palettes, icônes, fond photo, révocation du document, contraste.
+- Média : refuser l'accès, l'activer volontairement, lire une session locale autorisée,
+  tester les boutons supportés, changer de session, fermer le lecteur puis révoquer l'accès.
+- Mesurer fluidité et mémoire sur le téléphone cible ; ne pas annoncer 120 Hz sans mesure.
 
 ## Installer
 
