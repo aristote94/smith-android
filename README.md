@@ -14,7 +14,7 @@ l'accès aux sessions médias est facultatif et nécessite le consentement Andro
 
 ## SMITH Launcher V2 — chantier de développement
 
-**État : MVP V2-01 à V2-06 implémenté et CI #20 intégralement verte ; APK debug disponible. Validation sur téléphone et intégration Home Assistant réelle restent à faire.** La branche de travail est
+**État : MVP V2-01 à V2-06 implémenté et CI #21 verte ; APK debug disponible. Validation sur téléphone et intégration Home Assistant réelle restent à faire.** La branche de travail est
 `feature/smith-launcher-v2`. La branche `main` reste le pack d'icônes et widget V1 ;
 la V2 déclare le rôle HOME sans supprimer le point d'entrée historique.
 
@@ -39,7 +39,7 @@ Créer des assets originaux ou sous licence compatible, documenter leur provenan
 | V2-05 | Implémenté, CI verte ; appareil à tester | Média | Afficher la session média active et commandes usuelles lorsque l'accès Android est autorisé ; état vide, permission refusée et application absente gérés ; consentement explicite. |
 | V2-06 | Implémenté, CI verte ; appareil à tester | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
 | V2-07 | À faire | Home Assistant (optionnel) | Conserver HomeRepository, mode démo clairement identifié ; intégration réelle séparée, URL configurable, secrets hors dépôt et stockés de façon sûre, états offline et erreurs. Aucune connexion par défaut. |
-| V2-08 | CI verte ; essais physiques à faire | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
+| V2-08 | En cours (APK contrôlé, essais physiques à faire) | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
 
 ### Contraintes techniques
 
@@ -122,6 +122,23 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   fa31ea07bac6bc43c74ddd867d4e259d734ed13aa3b6589f62c950ff4761919d,
   expiration GitHub 2027-01-09). Les tests instrumentés ont seulement été compilés.
   Cette mise à jour documentaire ne modifie aucun fichier d'application.
+- 2026-12-26 — V2-08 sur 6c2bc74, mise à jour de README.md uniquement.
+  [CI #21](https://github.com/aristote94/smith-android/actions/runs/51966145537) réussie
+  (génération, APK debug, lint, tests JVM, compilation des tests instrumentés).
+  [Archive debug](https://github.com/aristote94/smith-android/actions/runs/51966145537/artifacts/17918888697)
+  disponible jusqu’au 9 janvier 2027. Empreinte de l’archive vérifiée avec `sha256sum`
+  contre celle de GitHub. `unzip -tq` sans erreur et signature v2 vérifiée avec
+  Android apksig 8.7.3 (certificat Android Debug). SHA-256 de `app-debug.apk` extrait
+  (11 328 481 octets) pour cette exécution uniquement
+  `bceca77f75e4f1cdc272a18754e4580ed6c22c9f9dffb8ade70cdf601f6f9444`.
+  Aucun appareil ni émulateur disponible pour exécuter les tests instrumentés.
+- Revue du manifeste binaire de cet APK avec Python. Les catégories HOME et LAUNCHER
+  sont présentes. Le manifeste source ne demande aucune permission, mais le manifeste
+  fusionné demande `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`,
+  `FOREGROUND_SERVICE` et la permission interne
+  `fr.smith.android.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+  `ACCESS_NETWORK_STATE` permet de connaître l’état de la connexion. L’APK ne demande
+  ni `INTERNET` ni accès général au stockage.
 - Prochaine action : tester l'APK sur le téléphone cible selon la checklist ci-dessous,
   puis corriger les éventuels défauts observés. V2-07 reste optionnel (démo uniquement).
   Avant diffusion, choisir explicitement une licence open source : aucun fichier
@@ -130,7 +147,7 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
 
 ### Essai du launcher V2 (APK debug)
 
-Depuis la [PR brouillon #1](../../pull/1), ouvrir la [CI #20 verte](../../actions/runs/51965396491)
+Depuis la [PR brouillon #1](../../pull/1), ouvrir la [CI #21 verte](https://github.com/aristote94/smith-android/actions/runs/51966145537)
 et télécharger l'artefact `smith-debug-apk`. Installer le fichier APK debug, puis choisir SMITH dans
 Paramètres Android → Applications par défaut → Application d'accueil.
 Pour revenir à l'ancien launcher : Personnaliser → Écran d'accueil, puis sélectionner
