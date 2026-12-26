@@ -14,7 +14,7 @@ l'accès aux sessions médias est facultatif et nécessite le consentement Andro
 
 ## SMITH Launcher V2 — chantier de développement
 
-**État : MVP V2-01 à V2-06 implémenté ; première CI HOME/catalogue verte, validation du lot complet et téléphone en attente.** La branche de travail est
+**État : MVP V2-01 à V2-06 compilé, APK debug disponible et tests JVM réussis (CI #18) ; lint corrigé à revalider et téléphone en attente.** La branche de travail est
 `feature/smith-launcher-v2`. La branche `main` reste le pack d'icônes et widget V1 ;
 la V2 déclare le rôle HOME sans supprimer le point d'entrée historique.
 
@@ -109,6 +109,12 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   ContextWrapper). Tests JVM et compilation instrumentée bloqués en conséquence ;
   lint et upload APK ignorés. Correctif 129dc1b : renommer en clearSelectedWallpaper
   et actualiser la référence de callback. Nouvelle validation CI en attente.
+- 2026-12-26 — [CI #18](../../actions/runs/51964483345) sur 9f503ad :
+  assembleDebug, artefact APK (smith-debug-apk, 10,8 Mo, ID 17917914138),
+  testDebugUnitTest et assembleDebugAndroidTest réussis. Lint échoue sur trois
+  ProduceStateDoesNotAssignValue de HomeVisuals.kt (horloge, photo, icônes).
+  Correctif 150849c : état explicite remember/mutableStateOf + LaunchedEffect
+  avec clés de cycle de vie, aucun contrôle lint désactivé. Revalidation CI en attente.
 - Prochaine action : attendre la CI du dernier SHA sans nouveaux commits concurrents,
   corriger les erreurs éventuelles et documenter l'APK. V2-07 demeure optionnel.
   Avant diffusion, choisir explicitement une licence open source : aucun fichier
@@ -116,7 +122,9 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
 
 ### Essai du launcher V2 (APK debug)
 
-Depuis la [PR brouillon #1](../../pull/1), ouvrir le dernier run CI vert et télécharger
+Depuis la [PR brouillon #1](../../pull/1), ouvrir le dernier run contenant un APK debug
+(à ce stade, [CI #18](../../actions/runs/51964483345) a produit un APK mais lint était rouge)
+et télécharger
 l'artefact `smith-debug-apk`. Installer le fichier APK debug, puis choisir SMITH dans
 Paramètres Android → Applications par défaut → Application d'accueil.
 Pour revenir à l'ancien launcher : Personnaliser → Écran d'accueil, puis sélectionner
