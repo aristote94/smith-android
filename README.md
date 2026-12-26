@@ -14,7 +14,7 @@ l'accès aux sessions médias est facultatif et nécessite le consentement Andro
 
 ## SMITH Launcher V2 — chantier de développement
 
-**État : MVP V2-01 à V2-06 compilé, APK debug disponible et tests JVM réussis (CI #18) ; lint corrigé à revalider et téléphone en attente.** La branche de travail est
+**État : MVP V2-01 à V2-06 implémenté et CI #20 intégralement verte ; APK debug disponible. Validation sur téléphone et intégration Home Assistant réelle restent à faire.** La branche de travail est
 `feature/smith-launcher-v2`. La branche `main` reste le pack d'icônes et widget V1 ;
 la V2 déclare le rôle HOME sans supprimer le point d'entrée historique.
 
@@ -32,14 +32,14 @@ Créer des assets originaux ou sous licence compatible, documenter leur provenan
 | ID | État | Périmètre | Critères d'acceptation |
 |---|---|---|---|
 | V2-00 | Validé (audit + première CI) | Audit du code et baseline | Inventaire des écrans, manifest, CI, tests, build V1 ; consigner les résultats et les obstacles réels. |
-| V2-01 | Implémenté/non validé | Rôle HOME | Activité d'accueil avec MAIN/HOME/DEFAULT, sélection via le mécanisme Android, retour Home fonctionnel ; préserver le pack d'icônes et son activité. |
-| V2-02 | Implémenté/non validé | Catalogue d'applications | Détecter les activités lançables via les API Android et la visibilité minimale nécessaire ; recherche, ouverture, rafraîchissement installation/désinstallation ; gérer les cas vides et erreurs. |
-| V2-03 | Implémenté/non validé | Design dark original | Accueil Compose noir/graphite, heure et date dynamiques, état batterie, typographie lisible ; thème, fond et contraste configurables. Ne pas copier le placement exact des références. |
-| V2-04 | Implémenté/non validé | Menu latéral | Raccourcis favoris configurable, tiroir ouvrable par geste et bouton accessible, animations réversibles, fermeture par Back, pas de conflit majeur avec gestes système ; état sauvegardé. |
-| V2-05 | Implémenté/non validé | Média | Afficher la session média active et commandes usuelles lorsque l'accès Android est autorisé ; état vide, permission refusée et application absente gérés ; consentement explicite. |
-| V2-06 | Implémenté/non validé | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
+| V2-01 | Implémenté, CI verte ; appareil à tester | Rôle HOME | Activité d'accueil avec MAIN/HOME/DEFAULT, sélection via le mécanisme Android, retour Home fonctionnel ; préserver le pack d'icônes et son activité. |
+| V2-02 | Implémenté, CI verte ; appareil à tester | Catalogue d'applications | Détecter les activités lançables via les API Android et la visibilité minimale nécessaire ; recherche, ouverture, rafraîchissement installation/désinstallation ; gérer les cas vides et erreurs. |
+| V2-03 | Implémenté, CI verte ; appareil à tester | Design dark original | Accueil Compose noir/graphite, heure et date dynamiques, état batterie, typographie lisible ; thème, fond et contraste configurables. Ne pas copier le placement exact des références. |
+| V2-04 | Implémenté, CI verte ; appareil à tester | Menu latéral | Raccourcis favoris configurable, tiroir ouvrable par geste et bouton accessible, animations réversibles, fermeture par Back, pas de conflit majeur avec gestes système ; état sauvegardé. |
+| V2-05 | Implémenté, CI verte ; appareil à tester | Média | Afficher la session média active et commandes usuelles lorsque l'accès Android est autorisé ; état vide, permission refusée et application absente gérés ; consentement explicite. |
+| V2-06 | Implémenté, CI verte ; appareil à tester | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
 | V2-07 | À faire | Home Assistant (optionnel) | Conserver HomeRepository, mode démo clairement identifié ; intégration réelle séparée, URL configurable, secrets hors dépôt et stockés de façon sûre, états offline et erreurs. Aucune connexion par défaut. |
-| V2-08 | En cours | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
+| V2-08 | CI verte ; essais physiques à faire | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
 
 ### Contraintes techniques
 
@@ -115,17 +115,23 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   ProduceStateDoesNotAssignValue de HomeVisuals.kt (horloge, photo, icônes).
   Correctif 150849c : état explicite remember/mutableStateOf + LaunchedEffect
   avec clés de cycle de vie, aucun contrôle lint désactivé. Revalidation CI en attente.
-- Prochaine action : attendre la CI du dernier SHA sans nouveaux commits concurrents,
-  corriger les erreurs éventuelles et documenter l'APK. V2-07 demeure optionnel.
+- 2026-12-26 — **[CI #20](../../actions/runs/51965396491) intégralement réussie**
+  sur 2af44d339e807aba614ba58711827a50c780755b : génération, assembleDebug,
+  upload APK, lintDebug, testDebugUnitTest et assembleDebugAndroidTest. Artefact
+  smith-debug-apk ID 17918796561 (10 799 755 octets, archive SHA-256
+  fa31ea07bac6bc43c74ddd867d4e259d734ed13aa3b6589f62c950ff4761919d,
+  expiration GitHub 2027-01-09). Les tests instrumentés ont seulement été compilés.
+  Cette mise à jour documentaire ne modifie aucun fichier d'application.
+- Prochaine action : tester l'APK sur le téléphone cible selon la checklist ci-dessous,
+  puis corriger les éventuels défauts observés. V2-07 reste optionnel (démo uniquement).
   Avant diffusion, choisir explicitement une licence open source : aucun fichier
-  LICENSE/COPYING n'a été trouvé dans le dépôt lors de la vérification.
+  LICENSE/COPYING n'a été trouvé lors de la vérification. Pas de fusion ni publication
+  de release sans revue.
 
 ### Essai du launcher V2 (APK debug)
 
-Depuis la [PR brouillon #1](../../pull/1), ouvrir le dernier run contenant un APK debug
-(à ce stade, [CI #18](../../actions/runs/51964483345) a produit un APK mais lint était rouge)
-et télécharger
-l'artefact `smith-debug-apk`. Installer le fichier APK debug, puis choisir SMITH dans
+Depuis la [PR brouillon #1](../../pull/1), ouvrir la [CI #20 verte](../../actions/runs/51965396491)
+et télécharger l'artefact `smith-debug-apk`. Installer le fichier APK debug, puis choisir SMITH dans
 Paramètres Android → Applications par défaut → Application d'accueil.
 Pour revenir à l'ancien launcher : Personnaliser → Écran d'accueil, puis sélectionner
 l'application précédente. Le pack V1 reste accessible depuis le menu Personnaliser.
