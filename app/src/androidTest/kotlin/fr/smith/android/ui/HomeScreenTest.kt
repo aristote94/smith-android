@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import fr.smith.android.R
 import fr.smith.android.domain.model.CameraFleet
 import fr.smith.android.domain.model.EnergyUsage
 import fr.smith.android.domain.model.HomeSnapshot
@@ -37,7 +39,8 @@ class HomeScreenTest {
         composeRule.setContent {
             SmithTheme { HomeScreen(state = HomeUiState.Loading, onLaunchApp = { true }) }
         }
-        composeRule.onNodeWithText("Chargement…", substring = true).assertIsDisplayed()
+        val loading = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.state_loading)
+        composeRule.onNodeWithText(loading).assertIsDisplayed()
     }
 
     @Test
