@@ -32,6 +32,10 @@
         <package android:name="com.openai.chatgpt" />
         <package android:name="io.homeassistant.companion.android" />
         <package android:name="com.netflix.mediaclient" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
     <!-- END generated queries -->
 
@@ -84,6 +88,19 @@
             <meta-data
                 android:name="com.teslacoilsw.launcher.THEME"
                 android:value="true" />
+        </activity>
+
+        <!-- Rôle HOME distinct du point d'entrée historique du pack d'icônes. -->
+        <activity
+            android:name=".launcher.SmithHomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <receiver
