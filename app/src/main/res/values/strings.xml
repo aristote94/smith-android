@@ -41,4 +41,9 @@
     <string name="toast_app_not_installed">%1$s is not installed</string>
     <string name="state_loading">Loading…</string>
     <string name="state_error">Data unavailable</string>
+    <string name="launcher_home_settings">Home settings</string>
+    <string name="launcher_search">Search apps</string>
+    <string name="launcher_retry">Retry</string>
+    <string name="launcher_empty">No matching apps</string>
+    <string name="launcher_open_failed">Unable to open app</string>
 </resources>
