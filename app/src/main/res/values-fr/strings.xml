@@ -54,4 +54,15 @@
     <string name="launcher_clock_large">Horloge : grande</string>
     <string name="launcher_open_pack">Ouvrir le pack d’icônes SMITH</string>
     <string name="launcher_high_contrast">Renforcer le contraste du texte sur la photo</string>
+    <string name="launcher_media_service">Commandes multimédias SMITH</string>
+    <string name="launcher_media_access">Accès multimédia (facultatif)</string>
+    <string name="launcher_media_access_explanation">Android accorde un accès étendu aux notifications pour détecter les sessions multimédias. SMITH utilise uniquement les métadonnées et les commandes des sessions, sans lire le contenu des notifications, stocker ces informations ni envoyer de données.</string>
+    <string name="launcher_media_settings">Gérer l’accès multimédia</string>
+    <string name="launcher_media_settings_unavailable">Réglages d’accès multimédia indisponibles</string>
+    <string name="launcher_media_idle">Aucune session multimédia active</string>
+    <string name="launcher_media_untitled">Session multimédia</string>
+    <string name="launcher_media_previous">Précédent</string>
+    <string name="launcher_media_play">Lecture</string>
+    <string name="launcher_media_pause">Pause</string>
+    <string name="launcher_media_next">Suivant</string>
 </resources>
