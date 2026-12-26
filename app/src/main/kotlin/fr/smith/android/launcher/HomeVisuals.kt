@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,22 +54,24 @@ internal fun homeReadout(): HomeReadout {
                 ?.takeIf { it in 0..100 },
         )
     }
-    val readout by produceState(current(), owner, context) {
+    val readout = remember(owner, context) { mutableStateOf(current()) }
+    LaunchedEffect(owner, context) {
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (isActive) {
-                value = current()
+                readout.value = current()
                 delay(60_000L - System.currentTimeMillis() % 60_000L)
             }
         }
     }
-    return readout
+    return readout.value
 }
 
 @Composable
 internal fun HomeBackdrop(preferences: LauncherPreferences) {
     val context = LocalContext.current.applicationContext
-    val bitmap by produceState<Bitmap?>(null, preferences.wallpaperUri, context) {
-        value = withContext(Dispatchers.IO) {
+    val bitmap = remember(preferences.wallpaperUri, context) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(preferences.wallpaperUri, context) {
+        bitmap.value = withContext(Dispatchers.IO) {
             preferences.wallpaperUri?.let { decodeWallpaper(context, Uri.parse(it)) }
         }
     }
@@ -78,7 +81,7 @@ internal fun HomeBackdrop(preferences: LauncherPreferences) {
         Color(0xFF17191C)
     }
     Box(Modifier.fillMaxSize().background(baseColor)) {
-        bitmap?.let {
+        bitmap.value?.let {
             Image(
                 bitmap = it.asImageBitmap(),
                 contentDescription = null,
@@ -117,8 +120,9 @@ internal fun LauncherIcon(entry: LauncherEntry, useSmithIcons: Boolean, modifier
     val resource = if (useSmithIcons) IconPackCatalog.entries.firstOrNull {
         it.packageName == entry.packageName
     }?.iconRes else null
-    val bitmap by produceState<Bitmap?>(null, entry.key, resource, context) {
-        value = if (resource != null) null else withContext(Dispatchers.IO) {
+    val bitmap = remember(entry.key, resource, context) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(entry.key, resource, context) {
+        bitmap.value = if (resource != null) null else withContext(Dispatchers.IO) {
             try {
                 context.packageManager.getActivityIcon(
                     ComponentName(entry.packageName, entry.activityName),
@@ -138,7 +142,7 @@ internal fun LauncherIcon(entry: LauncherEntry, useSmithIcons: Boolean, modifier
         if (resource != null) {
             Image(painterResource(resource), null, Modifier.size(40.dp))
         } else {
-            val icon = bitmap
+            val icon = bitmap.value
             if (icon != null) Image(icon.asImageBitmap(), null, Modifier.size(38.dp))
             else Text(entry.label.take(1).uppercase(), color = Color.White)
         }
