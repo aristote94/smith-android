@@ -35,4 +35,22 @@
     <string name="launcher_retry">Réessayer</string>
     <string name="launcher_empty">Aucune application correspondante</string>
     <string name="launcher_open_failed">Impossible d\'ouvrir l\'application</string>
+    <string name="launcher_close">Fermer</string>
+    <string name="launcher_battery">%1$d %%</string>
+    <string name="launcher_customize">Personnaliser</string>
+    <string name="launcher_favourites">Favoris</string>
+    <string name="launcher_apps">Applications</string>
+    <string name="launcher_favourite">Ajouter %1$s aux favoris</string>
+    <string name="launcher_unfavourite">Retirer %1$s des favoris</string>
+    <string name="launcher_palette">Fond</string>
+    <string name="launcher_amoled">AMOLED</string>
+    <string name="launcher_graphite">Graphite</string>
+    <string name="launcher_choose_wallpaper">Choisir une photo</string>
+    <string name="launcher_clear_wallpaper">Retirer la photo</string>
+    <string name="launcher_wallpaper_failed">Impossible de conserver cette photo</string>
+    <string name="launcher_icons_smith">Icônes : SMITH</string>
+    <string name="launcher_icons_original">Icônes : originales</string>
+    <string name="launcher_clock_compact">Horloge : compacte</string>
+    <string name="launcher_clock_large">Horloge : grande</string>
+    <string name="launcher_open_pack">Ouvrir le pack d’icônes SMITH</string>
 </resources>
