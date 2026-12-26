@@ -13,7 +13,7 @@ Sans réseau, sans permission, sans donnée personnelle.
 
 ## SMITH Launcher V2 — chantier de développement
 
-**État : rôle HOME et catalogue implémentés, validation CI et téléphone en attente.** La branche de travail est
+**État : première CI HOME/catalogue verte ; accueil et personnalisation implémentés, nouvelle CI et téléphone en attente.** La branche de travail est
 `feature/smith-launcher-v2`. La version actuelle reste un pack d'icônes et un widget :
 elle ne déclare pas encore le rôle d'application d'accueil Android. Préserver la V1 et
 ses fonctionnalités pendant toute la migration.
@@ -31,13 +31,13 @@ Créer des assets originaux ou sous licence compatible, documenter leur provenan
 
 | ID | État | Périmètre | Critères d'acceptation |
 |---|---|---|---|
-| V2-00 | En cours | Audit du code et baseline | Inventaire des écrans, manifest, CI, tests, build V1 ; consigner les résultats et les obstacles réels. |
+| V2-00 | Validé (audit + première CI) | Audit du code et baseline | Inventaire des écrans, manifest, CI, tests, build V1 ; consigner les résultats et les obstacles réels. |
 | V2-01 | Implémenté/non validé | Rôle HOME | Activité d'accueil avec MAIN/HOME/DEFAULT, sélection via le mécanisme Android, retour Home fonctionnel ; préserver le pack d'icônes et son activité. |
 | V2-02 | Implémenté/non validé | Catalogue d'applications | Détecter les activités lançables via les API Android et la visibilité minimale nécessaire ; recherche, ouverture, rafraîchissement installation/désinstallation ; gérer les cas vides et erreurs. |
-| V2-03 | À faire | Design dark original | Accueil Compose noir/graphite, heure et date dynamiques, état batterie, typographie lisible ; thème, fond et contraste configurables. Ne pas copier le placement exact des références. |
-| V2-04 | À faire | Menu latéral | Raccourcis favoris configurable, tiroir ouvrable par geste et bouton accessible, animations réversibles, fermeture par Back, pas de conflit majeur avec gestes système ; état sauvegardé. |
+| V2-03 | Implémenté/non validé | Design dark original | Accueil Compose noir/graphite, heure et date dynamiques, état batterie, typographie lisible ; thème, fond et contraste configurables. Ne pas copier le placement exact des références. |
+| V2-04 | Implémenté/non validé | Menu latéral | Raccourcis favoris configurable, tiroir ouvrable par geste et bouton accessible, animations réversibles, fermeture par Back, pas de conflit majeur avec gestes système ; état sauvegardé. |
 | V2-05 | À faire | Média | Afficher la session média active et commandes usuelles lorsque l'accès Android est autorisé ; état vide, permission refusée et application absente gérés ; consentement explicite. |
-| V2-06 | À faire | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
+| V2-06 | Implémenté/non validé | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
 | V2-07 | À faire | Home Assistant (optionnel) | Conserver HomeRepository, mode démo clairement identifié ; intégration réelle séparée, URL configurable, secrets hors dépôt et stockés de façon sûre, états offline et erreurs. Aucune connexion par défaut. |
 | V2-08 | À faire | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
 
@@ -79,8 +79,28 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   launcher, visibilité limitée MAIN/LAUNCHER régénérée, traductions FR/EN et test JVM.
   Le catalogue est limité au profil courant. Tests et APK non encore vérifiés ;
   essais de choix HOME, installation/désinstallation et gestes requis sur téléphone.
-- Prochaine action : vérifier CI sur une PR brouillon, corriger build/lint/tests si
-  nécessaire puis V2-03/04. Ne pas traiter les intégrations optionnelles avant cet essai.
+- 2026-12-26 — PR brouillon #1 créée ; [CI #4](../../actions/runs/51962992521)
+  sur a3262c4 : génération des icônes, assembleDebug, upload de l'APK, lintDebug,
+  testDebugUnitTest et assembleDebugAndroidTest réussis. Aucun test instrumenté exécuté
+  sur téléphone. V2-01/02 compilés ; vérification fonctionnelle physique toujours nécessaire.
+- 2026-12-26 — V2-03/04/06 (caf4b75 à 46a3424) : accueil noir/graphite original,
+  horloge et date locales, batterie, menu latéral avec ouverture par bouton ou glissement,
+  recherche, favoris ordonnés sauvegardés, choix icônes SMITH/originales, horloge compacte
+  ou grande, sélection photo via sélecteur Android et autorisation URI persistante.
+  Aucun accès général au stockage. Repli visuel si document inaccessible. Tests JVM des
+  favoris ajoutés. Nouvelle CI en attente ; aucun test sur téléphone ni profilage 120 Hz.
+- Prochaine action : vérifier la nouvelle CI, corriger d'éventuels échecs, puis V2-05
+  (média avec consentement) et V2-08. V2-07 demeure optionnel.
+
+### Essai du launcher V2 (APK debug)
+
+Depuis la [PR brouillon #1](../../pull/1), ouvrir le dernier run CI vert et télécharger
+l'artefact `smith-debug-apk`. Installer le fichier APK debug, puis choisir SMITH dans
+Paramètres Android → Applications par défaut → Application d'accueil.
+Pour revenir à l'ancien launcher : Personnaliser → Écran d'accueil, puis sélectionner
+l'application précédente. Le pack V1 reste accessible depuis le menu Personnaliser.
+Le debug (`fr.smith.android.debug`) peut cohabiter avec le release (`fr.smith.android`).
+Ne pas confondre compilation réussie et validation des interactions sur téléphone.
 
 ## Installer
 
