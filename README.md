@@ -102,8 +102,17 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   commandes seulement si la session annonce les actions supportées. Tests JVM des drapeaux
   de lecture/pause/précédent/suivant ajoutés. Le run #9 précédent a été annulé après le
   commit 50d1dd7 (contraste/tests UI) ; le run du lot complet est à vérifier.
-- Prochaine action : V2-08, vérifier la CI du dernier SHA, corriger les échecs éventuels,
-  documenter l'artefact APK et les tests physiques restants. V2-07 demeure optionnel.
+- 2026-12-26 — contrôle statique Python sur f92e714 : XML, clés FR/EN, références
+  R.string, manifeste HOME et V1, service média protégé, absence de uses-permission
+  et bloc queries généré conformes. CI #16 sur f92e714 : génération réussie mais
+  compileDebugKotlin échoue (SmithHomeActivity.clearWallpaper masque la méthode
+  ContextWrapper). Tests JVM et compilation instrumentée bloqués en conséquence ;
+  lint et upload APK ignorés. Correctif 129dc1b : renommer en clearSelectedWallpaper
+  et actualiser la référence de callback. Nouvelle validation CI en attente.
+- Prochaine action : attendre la CI du dernier SHA sans nouveaux commits concurrents,
+  corriger les erreurs éventuelles et documenter l'APK. V2-07 demeure optionnel.
+  Avant diffusion, choisir explicitement une licence open source : aucun fichier
+  LICENSE/COPYING n'a été trouvé dans le dépôt lors de la vérification.
 
 ### Essai du launcher V2 (APK debug)
 
