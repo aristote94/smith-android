@@ -61,6 +61,10 @@ internal data class LauncherActions(
     val preferences: (LauncherPreferences) -> Unit,
     val chooseWallpaper: () -> Unit,
     val clearWallpaper: () -> Unit,
+    val mediaSettings: () -> Unit = {},
+    val mediaToggle: () -> Unit = {},
+    val mediaPrevious: () -> Unit = {},
+    val mediaNext: () -> Unit = {},
 )
 
 @Composable
@@ -70,6 +74,7 @@ internal fun SmithLauncherScreen(
     preferences: LauncherPreferences,
     resetToken: Int,
     actions: LauncherActions,
+    media: LauncherMediaState = LauncherMediaState(),
 ) {
     var drawerOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
     var settingsOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
@@ -137,6 +142,7 @@ internal fun SmithLauncherScreen(
                 style = MaterialTheme.typography.bodyLarge,
             )
             HorizontalDivider(color = Color.White.copy(alpha = 0.22f))
+            MediaReadout(media, actions)
             Spacer(Modifier.height(20.dp))
             if (favourites.isNotEmpty()) {
                 Text(
@@ -302,6 +308,8 @@ private fun LauncherSettings(preferences: LauncherPreferences, actions: Launcher
         ) {
             Text(stringResource(if (preferences.compactClock) R.string.launcher_clock_compact else R.string.launcher_clock_large))
         }
+        HorizontalDivider()
+        MediaAccessSettings(actions.mediaSettings)
         HorizontalDivider()
         TextButton(onClick = actions.pack) { Text(stringResource(R.string.launcher_open_pack)) }
         TextButton(onClick = actions.homeSettings) { Text(stringResource(R.string.launcher_home_settings)) }
