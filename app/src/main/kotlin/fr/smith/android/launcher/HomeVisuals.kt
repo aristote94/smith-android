@@ -7,6 +7,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.BatteryManager
 import android.text.format.DateFormat
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -114,19 +115,28 @@ private fun decodeWallpaper(context: Context, uri: Uri): Bitmap? {
     }
 }
 
+/** Évite que les icônes clignotent pendant le défilement rapide de l'alphabet. */
+internal object LauncherIconCache {
+    private val icons = LruCache<String, Bitmap>(256)
+    operator fun get(key: String): Bitmap? = icons[key]
+    operator fun set(key: String, icon: Bitmap) { icons.put(key, icon) }
+    fun clear() = icons.evictAll()
+}
+
 @Composable
 internal fun LauncherIcon(entry: LauncherEntry, useSmithIcons: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current.applicationContext
     val resource = if (useSmithIcons) IconPackCatalog.entries.firstOrNull {
         it.packageName == entry.packageName
     }?.iconRes else null
-    val bitmap = remember(entry.key, resource, context) { mutableStateOf<Bitmap?>(null) }
+    val bitmap = remember(entry.key, resource, context) { mutableStateOf(LauncherIconCache[entry.key]) }
     LaunchedEffect(entry.key, resource, context) {
-        bitmap.value = if (resource != null) null else withContext(Dispatchers.IO) {
+        if (resource != null || bitmap.value != null) return@LaunchedEffect
+        bitmap.value = withContext(Dispatchers.IO) {
             try {
                 context.packageManager.getActivityIcon(
                     ComponentName(entry.packageName, entry.activityName),
-                ).toBitmap(width = 96, height = 96)
+                ).toBitmap(width = 96, height = 96).also { LauncherIconCache[entry.key] = it }
             } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
                 null
             } catch (_: RuntimeException) {

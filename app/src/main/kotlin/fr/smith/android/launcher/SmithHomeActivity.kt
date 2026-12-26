@@ -5,11 +5,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,6 +37,7 @@ import kotlinx.coroutines.withContext
 class SmithHomeActivity : ComponentActivity() {
     private val catalog by lazy { LauncherCatalog(this) }
     private val preferenceStore by lazy { LauncherPreferenceStore(this) }
+    private val shortcuts by lazy { AppShortcuts(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var refreshJob: Job? = null
     private var entries by mutableStateOf<List<LauncherEntry>?>(null)
@@ -48,13 +51,16 @@ class SmithHomeActivity : ComponentActivity() {
 
     private val packagesChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            LauncherIconCache.clear()
             refresh()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // L'interface est toujours sombre : icônes système claires même si Android est en thème clair.
+        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         preferences = preferenceStore.read()
         setContent {
             SmithTheme {
@@ -77,6 +83,10 @@ class SmithHomeActivity : ComponentActivity() {
                         mediaToggle = LauncherMedia::toggle,
                         mediaPrevious = LauncherMedia::previous,
                         mediaNext = LauncherMedia::next,
+                        appInfo = { if (!shortcuts.openInfo(it)) unavailable() },
+                        shortcuts = { withContext(Dispatchers.IO) { shortcuts.read(it) } },
+                        launchShortcut = { if (!shortcuts.launch(it)) unavailable() },
+                        calendar = ::openCalendar,
                     ),
                 )
             }
@@ -137,6 +147,17 @@ class SmithHomeActivity : ComponentActivity() {
     private fun unavailable() {
         Toast.makeText(this, R.string.launcher_open_failed, Toast.LENGTH_SHORT).show()
         refresh()
+    }
+
+    private fun openCalendar() {
+        try {
+            startActivity(
+                Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        } catch (_: ActivityNotFoundException) {
+            unavailable()
+        }
     }
 
     private fun openHomeSettings() {

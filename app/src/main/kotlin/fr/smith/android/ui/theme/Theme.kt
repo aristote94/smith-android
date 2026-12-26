@@ -61,6 +61,9 @@ fun SmithTheme(content: @Composable () -> Unit) {
     val colorScheme = darkColorScheme(
         primary = colorResource(R.color.smith_steel),
         onPrimary = colorResource(R.color.smith_background),
+        // Boutons tonals et puces sélectionnées : sans cela, Material retombe sur son violet.
+        secondaryContainer = colorResource(R.color.smith_outline),
+        onSecondaryContainer = colorResource(R.color.smith_text),
         background = colorResource(R.color.smith_background),
         onBackground = colorResource(R.color.smith_text),
         surface = colorResource(R.color.smith_surface),

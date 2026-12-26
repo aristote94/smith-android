@@ -1,58 +1,68 @@
 package fr.smith.android.launcher
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.smith.android.R
 
+/** Titre en cours ; glisser à gauche passe au suivant, à droite revient au précédent. */
 @Composable
-internal fun MediaReadout(state: LauncherMediaState, actions: LauncherActions) {
-    // When not authorised, keep home uncluttered; the explanation is available in settings.
-    if (!state.connected) return
-    if (!state.hasSession) {
-        Text(
-            stringResource(R.string.launcher_media_idle),
-            color = Color(0xFFDDDDDD),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        return
-    }
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+internal fun MediaReadout(state: LauncherMediaState, actions: LauncherActions, haptics: LauncherHaptics) {
+    // Accès refusé ou rien en lecture : l'accueil reste épuré, l'explication est dans les réglages.
+    if (!state.connected || !state.hasSession) return
+    SwipeRow(
+        haptics = haptics,
+        toRight = SwipeAction(R.drawable.ui_previous) { if (state.controls.previous) actions.mediaPrevious() },
+        toLeft = SwipeAction(R.drawable.ui_next) { if (state.controls.next) actions.mediaNext() },
+        modifier = Modifier.padding(top = 12.dp),
     ) {
-        Text(
-            state.title ?: stringResource(R.string.launcher_media_untitled),
-            color = Color.White,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        state.artist?.let {
-            Text(it, color = Color(0xFFDDDDDD), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    state.title ?: stringResource(R.string.launcher_media_untitled),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                state.artist?.let {
+                    Text(it, color = Color(0xFFB8BEC1), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            MediaButton(
+                R.drawable.ui_previous, R.string.launcher_media_previous,
+                state.controls.previous, actions.mediaPrevious,
+            )
+            MediaButton(
+                if (state.playing) R.drawable.ui_pause else R.drawable.ui_play,
+                if (state.playing) R.string.launcher_media_pause else R.string.launcher_media_play,
+                state.controls.toggle, actions.mediaToggle,
+            )
+            MediaButton(R.drawable.ui_next, R.string.launcher_media_next, state.controls.next, actions.mediaNext)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = actions.mediaPrevious, enabled = state.controls.previous) {
-                Text(stringResource(R.string.launcher_media_previous))
-            }
-            TextButton(onClick = actions.mediaToggle, enabled = state.controls.toggle) {
-                Text(stringResource(if (state.playing) R.string.launcher_media_pause else R.string.launcher_media_play))
-            }
-            TextButton(onClick = actions.mediaNext, enabled = state.controls.next) {
-                Text(stringResource(R.string.launcher_media_next))
-            }
-        }
+    }
+}
+
+@Composable
+private fun MediaButton(@DrawableRes icon: Int, @StringRes label: Int, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(painterResource(icon), stringResource(label), tint = Color.White.copy(alpha = if (enabled) 1f else 0.3f))
     }
 }
 
@@ -64,6 +74,6 @@ internal fun MediaAccessSettings(onOpenSettings: () -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
     )
     OutlinedButton(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.launcher_media_settings))
+        Text(stringResource(R.string.launcher_media_settings), color = Color.White)
     }
 }

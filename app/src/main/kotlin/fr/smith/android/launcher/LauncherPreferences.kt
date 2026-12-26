@@ -12,13 +12,26 @@ data class LauncherPreferences(
     val wallpaperUri: String? = null,
     val compactClock: Boolean = false,
     val highContrast: Boolean = false,
+    val indexOnLeft: Boolean = false,
+    val haptics: Boolean = true,
 ) {
     fun toggleFavourite(key: String): LauncherPreferences = copy(
         favourites = if (key in favourites) favourites.filterNot { it == key } else favourites + key,
     )
+
+    /**
+     * Applique le nouvel ordre des favoris affichés. Ceux dont l'application est absente
+     * (mise à jour en cours, carte SD retirée) gardent leur rang au lieu d'être perdus.
+     */
+    fun reorderFavourites(visible: List<String>): LauncherPreferences {
+        val shown = visible.toSet()
+        if (shown.size != visible.size || !favourites.containsAll(shown)) return this
+        val next = visible.iterator()
+        return copy(favourites = favourites.map { if (it in shown) next.next() else it })
+    }
 }
 
-/** Local, no network/permissions. Order of favourites is order of selection. */
+/** Local, no network/permissions. Favourites start in order of selection and can be reordered. */
 class LauncherPreferenceStore(context: Context) {
     private val storage = context.getSharedPreferences("smith_launcher_v2", Context.MODE_PRIVATE)
 
@@ -32,6 +45,8 @@ class LauncherPreferenceStore(context: Context) {
         wallpaperUri = storage.getString("wallpaper_uri", null),
         highContrast = storage.getBoolean("high_contrast", false),
         compactClock = storage.getBoolean("compact_clock", false),
+        indexOnLeft = storage.getBoolean("index_on_left", false),
+        haptics = storage.getBoolean("haptics", true),
     )
 
     fun write(value: LauncherPreferences) {
@@ -42,6 +57,8 @@ class LauncherPreferenceStore(context: Context) {
             .putString("wallpaper_uri", value.wallpaperUri)
             .putBoolean("high_contrast", value.highContrast)
             .putBoolean("compact_clock", value.compactClock)
+            .putBoolean("index_on_left", value.indexOnLeft)
+            .putBoolean("haptics", value.haptics)
             .apply()
     }
 }
