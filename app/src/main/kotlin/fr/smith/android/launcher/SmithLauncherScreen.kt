@@ -1,0 +1,299 @@
+package fr.smith.android.launcher
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import fr.smith.android.R
+
+internal data class LauncherActions(
+    val launch: (LauncherEntry) -> Unit,
+    val retry: () -> Unit,
+    val homeSettings: () -> Unit,
+    val pack: () -> Unit,
+    val preferences: (LauncherPreferences) -> Unit,
+    val chooseWallpaper: () -> Unit,
+    val clearWallpaper: () -> Unit,
+)
+
+@Composable
+internal fun SmithLauncherScreen(
+    entries: List<LauncherEntry>?,
+    failed: Boolean,
+    preferences: LauncherPreferences,
+    resetToken: Int,
+    actions: LauncherActions,
+) {
+    var drawerOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
+    var query by rememberSaveable(resetToken) { mutableStateOf("") }
+    val readout = homeReadout()
+    val openDrawer = { drawerOpen = true; settingsOpen = false }
+    val closeDrawer = { drawerOpen = false; settingsOpen = false; query = "" }
+    val openSettings = { drawerOpen = true; settingsOpen = true }
+    val openApp: (LauncherEntry) -> Unit = {
+        closeDrawer()
+        actions.launch(it)
+    }
+    BackHandler { if (drawerOpen) closeDrawer() }
+    val favourites = preferences.favourites.mapNotNull { key -> entries?.firstOrNull { it.key == key } }
+    val closeLabel = stringResource(R.string.launcher_close)
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        HomeBackdrop(preferences)
+        Column(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding()
+                .pointerInput(resetToken) {
+                    var drag = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { drag = 0f },
+                        onDragEnd = { if (drag < -56.dp.toPx()) openDrawer() },
+                        onHorizontalDrag = { _, amount -> drag += amount },
+                    )
+                }
+                .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.app_name),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleMedium,
+                    letterSpacing = 4.sp,
+                )
+                Spacer(Modifier.weight(1f))
+                if (readout.battery != null) {
+                    Text(
+                        stringResource(R.string.launcher_battery, readout.battery),
+                        color = Color(0xFFD8D8D8),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                TextButton(onClick = openSettings) {
+                    Text(stringResource(R.string.launcher_customize), color = Color.White)
+                }
+            }
+
+            Spacer(Modifier.height(if (preferences.compactClock) 4.dp else 40.dp))
+            Text(
+                readout.time,
+                color = Color.White,
+                fontSize = if (preferences.compactClock || readout.time.length > 6) 48.sp else 72.sp,
+                fontWeight = FontWeight.Light,
+                letterSpacing = (-2).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                readout.date,
+                color = Color(0xFFDDDDDD),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            HorizontalDivider(color = Color.White.copy(alpha = 0.22f))
+            Spacer(Modifier.height(20.dp))
+            if (favourites.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.launcher_favourites),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                )
+                favourites.take(6).chunked(3).forEach { group ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        group.forEach { entry ->
+                            Column(
+                                Modifier.weight(1f).clickable(onClick = { openApp(entry) }).padding(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                LauncherIcon(entry, preferences.smithIcons)
+                                Text(
+                                    entry.label,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                        }
+                        repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+            Button(onClick = openDrawer, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.launcher_apps))
+            }
+        }
+
+        if (drawerOpen) {
+            Box(
+                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))
+                    .clickable(onClick = closeDrawer).semantics { contentDescription = closeLabel },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = drawerOpen,
+            modifier = Modifier.align(Alignment.CenterEnd),
+            enter = slideInHorizontally { it } + fadeIn(),
+            exit = slideOutHorizontally { it } + fadeOut(),
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxHeight().widthIn(max = 440.dp).fillMaxWidth(0.94f),
+                color = Color(0xFF141618),
+                contentColor = Color.White,
+            ) {
+                Column(
+                    Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(if (settingsOpen) R.string.launcher_customize else R.string.launcher_apps),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        TextButton(onClick = closeDrawer) { Text(closeLabel) }
+                    }
+                    if (settingsOpen) {
+                        LauncherSettings(preferences, actions)
+                    } else {
+                        OutlinedTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.launcher_search)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        when {
+                            failed -> {
+                                Text(stringResource(R.string.state_error))
+                                TextButton(onClick = actions.retry) { Text(stringResource(R.string.launcher_retry)) }
+                            }
+                            entries == null -> Text(stringResource(R.string.state_loading))
+                            else -> {
+                                val matches = searchLauncherEntries(entries, query)
+                                if (matches.isEmpty()) Text(stringResource(R.string.launcher_empty))
+                                LazyColumn(Modifier.weight(1f)) {
+                                    items(matches, key = { it.key }) { entry ->
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Row(
+                                                Modifier.weight(1f).clickable { openApp(entry) }.padding(vertical = 6.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                LauncherIcon(entry, preferences.smithIcons)
+                                                Text(entry.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            val selected = entry.key in preferences.favourites
+                                            val toggle = stringResource(
+                                                if (selected) R.string.launcher_unfavourite else R.string.launcher_favourite,
+                                                entry.label,
+                                            )
+                                            TextButton(
+                                                onClick = { actions.preferences(preferences.toggleFavourite(entry.key)) },
+                                                modifier = Modifier.semantics { contentDescription = toggle },
+                                            ) { Text(if (selected) "★" else "☆", fontSize = 23.sp) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LauncherSettings(preferences: LauncherPreferences, actions: LauncherActions) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(R.string.launcher_palette), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                LauncherPalette.AMOLED to R.string.launcher_amoled,
+                LauncherPalette.GRAPHITE to R.string.launcher_graphite,
+            ).forEach { (palette, label) ->
+                val choose = { actions.preferences(preferences.copy(palette = palette)) }
+                if (preferences.palette == palette) {
+                    Button(onClick = choose, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
+                } else {
+                    OutlinedButton(onClick = choose, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
+                }
+            }
+        }
+        OutlinedButton(onClick = actions.chooseWallpaper, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.launcher_choose_wallpaper))
+        }
+        if (preferences.wallpaperUri != null) {
+            TextButton(onClick = actions.clearWallpaper) { Text(stringResource(R.string.launcher_clear_wallpaper)) }
+        }
+        OutlinedButton(
+            onClick = { actions.preferences(preferences.copy(smithIcons = !preferences.smithIcons)) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(if (preferences.smithIcons) R.string.launcher_icons_smith else R.string.launcher_icons_original))
+        }
+        OutlinedButton(
+            onClick = { actions.preferences(preferences.copy(compactClock = !preferences.compactClock)) },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(if (preferences.compactClock) R.string.launcher_clock_compact else R.string.launcher_clock_large))
+        }
+        HorizontalDivider()
+        TextButton(onClick = actions.pack) { Text(stringResource(R.string.launcher_open_pack)) }
+        TextButton(onClick = actions.homeSettings) { Text(stringResource(R.string.launcher_home_settings)) }
+    }
+}
