@@ -147,6 +147,7 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   LauncherCatalogTest et LauncherDrawerTest complétés. CI à vérifier sur la PR nº 1.
   Sur téléphone, tester le glissement continu, les gestes système, les petites hauteurs
   et le lancement du septième favori. L’APK nº 21 ne contient pas cette modification.
+- 2026-12-26 — [CI sur 22f3040](https://github.com/aristote94/smith-android/actions/runs/51969248455). APK debug, tests JVM et compilation des tests instrumentés réussis. Lint a détecté le libellé launcher_favourites inutilisé. Suppression dans strings.xml FR et EN. Essais sur téléphone toujours à faire.
 - Prochaine action : tester l'APK sur le téléphone cible selon la checklist ci-dessous,
   puis corriger les éventuels défauts observés. V2-07 reste optionnel (démo uniquement).
   Avant diffusion, choisir explicitement une licence open source : aucun fichier

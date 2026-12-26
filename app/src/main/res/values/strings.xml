@@ -49,7 +49,6 @@
     <string name="launcher_close">Close</string>
     <string name="launcher_battery">%1$d%%</string>
     <string name="launcher_customize">Customize</string>
-    <string name="launcher_favourites">Favourites</string>
     <string name="launcher_apps">All apps</string>
     <string name="launcher_favourite">Add %1$s to favourites</string>
     <string name="launcher_unfavourite">Remove %1$s from favourites</string>
