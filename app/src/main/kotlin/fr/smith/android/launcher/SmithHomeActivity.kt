@@ -5,35 +5,20 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import fr.smith.android.MainActivity
 import fr.smith.android.R
 import fr.smith.android.ui.theme.SmithTheme
 import kotlinx.coroutines.CancellationException
@@ -48,12 +33,17 @@ import kotlinx.coroutines.withContext
 /** Activité HOME distincte : le point d'entrée historique du pack reste intact. */
 class SmithHomeActivity : ComponentActivity() {
     private val catalog by lazy { LauncherCatalog(this) }
+    private val preferenceStore by lazy { LauncherPreferenceStore(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var refreshJob: Job? = null
     private var entries by mutableStateOf<List<LauncherEntry>?>(null)
     private var failed by mutableStateOf(false)
-    private var query by mutableStateOf("")
+    private var preferences by mutableStateOf(LauncherPreferences())
+    private var resetToken by mutableIntStateOf(0)
     private var registered = false
+    private val wallpaperPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) selectWallpaper(uri)
+    }
 
     private val packagesChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -64,17 +54,23 @@ class SmithHomeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        preferences = preferenceStore.read()
         setContent {
             SmithTheme {
-                BackHandler { query = "" }
-                LauncherList(
+                SmithLauncherScreen(
                     entries = entries,
                     failed = failed,
-                    query = query,
-                    onQueryChange = { query = it },
-                    onLaunch = ::openApp,
-                    onRetry = ::refresh,
-                    onHomeSettings = ::openHomeSettings,
+                    preferences = preferences,
+                    resetToken = resetToken,
+                    actions = LauncherActions(
+                        launch = ::openApp,
+                        retry = ::refresh,
+                        homeSettings = ::openHomeSettings,
+                        pack = { startActivity(Intent(this, MainActivity::class.java)) },
+                        preferences = ::savePreferences,
+                        chooseWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },
+                        clearWallpaper = ::clearWallpaper,
+                    ),
                 )
             }
         }
@@ -97,7 +93,7 @@ class SmithHomeActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        query = ""
+        resetToken++
         refresh()
     }
 
@@ -124,7 +120,6 @@ class SmithHomeActivity : ComponentActivity() {
     private fun openApp(entry: LauncherEntry) {
         try {
             catalog.launch(entry)
-            query = ""
         } catch (_: ActivityNotFoundException) {
             unavailable()
         } catch (_: SecurityException) {
@@ -144,57 +139,39 @@ class SmithHomeActivity : ComponentActivity() {
             startActivity(Intent(Settings.ACTION_SETTINGS))
         }
     }
-}
 
-@Composable
-private fun LauncherList(
-    entries: List<LauncherEntry>?,
-    failed: Boolean,
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onLaunch: (LauncherEntry) -> Unit,
-    onRetry: () -> Unit,
-    onHomeSettings: () -> Unit,
-) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-                TextButton(onClick = onHomeSettings) {
-                    Text(stringResource(R.string.launcher_home_settings))
-                }
-            }
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                label = { Text(stringResource(R.string.launcher_search)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+    private fun savePreferences(value: LauncherPreferences) {
+        preferences = value
+        preferenceStore.write(value)
+    }
+
+    private fun selectWallpaper(uri: Uri) {
+        if (!uri.isLauncherWallpaper()) return
+        try {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val previous = preferences.wallpaperUri
+            savePreferences(preferences.copy(wallpaperUri = uri.toString()))
+            if (previous != uri.toString()) releaseWallpaper(previous)
+        } catch (_: SecurityException) {
+            Toast.makeText(this, R.string.launcher_wallpaper_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun clearWallpaper() {
+        val previous = preferences.wallpaperUri
+        savePreferences(preferences.copy(wallpaperUri = null))
+        releaseWallpaper(previous)
+    }
+
+    private fun releaseWallpaper(previous: String?) {
+        if (previous == null) return
+        try {
+            contentResolver.releasePersistableUriPermission(
+                Uri.parse(previous),
+                Intent.FLAG_GRANT_READ_URI_PERMISSION,
             )
-            when {
-                failed -> {
-                    Text(stringResource(R.string.state_error))
-                    TextButton(onClick = onRetry) { Text(stringResource(R.string.launcher_retry)) }
-                }
-                entries == null -> Text(stringResource(R.string.state_loading))
-                else -> {
-                    val matches = searchLauncherEntries(entries, query)
-                    if (matches.isEmpty()) Text(stringResource(R.string.launcher_empty))
-                    LazyColumn(Modifier.weight(1f)) {
-                        items(matches, key = { it.key }) { entry ->
-                            TextButton(
-                                onClick = { onLaunch(entry) },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(entry.label, modifier = Modifier.fillMaxWidth())
-                            }
-                        }
-                    }
-                }
-            }
+        } catch (_: SecurityException) {
+            // Le document a pu être retiré ou le droit révoqué par l'utilisateur.
         }
     }
 }
