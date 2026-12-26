@@ -11,6 +11,67 @@ Sans réseau, sans permission, sans donnée personnelle.
 | Android | minSdk 26 · targetSdk 35 |
 | Build | Gradle 8.11.1 (wrapper) · AGP 8.7.3 · JDK 17 |
 
+## SMITH Launcher V2 — chantier de développement
+
+**État : cadrage initial, aucune fonctionnalité V2 validée.** La branche de travail est
+`feature/smith-launcher-v2`. La version actuelle reste un pack d'icônes et un widget :
+elle ne déclare pas encore le rôle d'application d'accueil Android. Préserver la V1 et
+ses fonctionnalités pendant toute la migration.
+
+### Objectif produit
+
+Transformer SMITH en launcher Android autonome, open source, sans root ni dépendance à
+Nova/KWGT/KLWP. Direction artistique originale : noir AMOLED ou graphite, typographie
+monochrome, contraste lisible, composition épurée, textures minérales optionnelles,
+menu latéral animé et identité industrielle SMITH. Les références Dark Rock décrivent
+l'ambiance et les interactions souhaitées, pas une interface à reproduire à l'identique.
+Créer des assets originaux ou sous licence compatible, documenter leur provenance.
+
+### Backlog ordonné et critères d'acceptation
+
+| ID | État | Périmètre | Critères d'acceptation |
+|---|---|---|---|
+| V2-00 | À faire | Audit du code et baseline | Inventaire des écrans, manifest, CI, tests, build V1 ; consigner les résultats et les obstacles réels. |
+| V2-01 | À faire | Rôle HOME | Activité d'accueil avec MAIN/HOME/DEFAULT, sélection via le mécanisme Android, retour Home fonctionnel ; préserver le pack d'icônes et son activité. |
+| V2-02 | À faire | Catalogue d'applications | Détecter les activités lançables via les API Android et la visibilité minimale nécessaire ; recherche, ouverture, rafraîchissement installation/désinstallation ; gérer les cas vides et erreurs. |
+| V2-03 | À faire | Design dark original | Accueil Compose noir/graphite, heure et date dynamiques, état batterie, typographie lisible ; thème, fond et contraste configurables. Ne pas copier le placement exact des références. |
+| V2-04 | À faire | Menu latéral | Raccourcis favoris configurable, tiroir ouvrable par geste et bouton accessible, animations réversibles, fermeture par Back, pas de conflit majeur avec gestes système ; état sauvegardé. |
+| V2-05 | À faire | Média | Afficher la session média active et commandes usuelles lorsque l'accès Android est autorisé ; état vide, permission refusée et application absente gérés ; consentement explicite. |
+| V2-06 | À faire | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
+| V2-07 | À faire | Home Assistant (optionnel) | Conserver HomeRepository, mode démo clairement identifié ; intégration réelle séparée, URL configurable, secrets hors dépôt et stockés de façon sûre, états offline et erreurs. Aucune connexion par défaut. |
+| V2-08 | À faire | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
+
+### Contraintes techniques
+
+- Garder Kotlin/Compose/Glance et les versions Gradle actuelles jusqu'à nécessité démontrée.
+- Séparer l'activité HOME, l'état UI, les données système et les adaptateurs Android ;
+  réutiliser le thème et le catalogue d'icônes sans casser les contrats V1.
+- Préférer les API publiques et permissions minimales : pas de root, service d'accessibilité
+  ou overlay système requis pour le menu interne au launcher. Les permissions média sont
+  opt-in ; les fonctions essentielles restent utilisables si elles sont refusées.
+- Prévoir Android 8+ selon minSdk existant ; protéger les appels récents par version.
+  Tester notamment la navigation gestuelle et les insets Android modernes.
+- Animations fluides avec cadence adaptée au matériel (120 Hz si disponible), sans
+  promesse de performance non mesurée ; respecter la réduction d'animations.
+- Préserver les générateurs d'icônes, tests existants, widget, workflow et signature de release.
+  Ne pas modifier les secrets ni publier de release sans validation.
+- Garder les préférences locales. Aucune télémétrie, aucune publicité.
+
+### Reprise par un agent
+
+Lire [AGENTS.md](AGENTS.md), puis les sections existantes de ce README. Prendre le premier
+item non traité dont les dépendances sont prêtes ; limiter chaque commit à un périmètre,
+actualiser le statut du tableau et indiquer les tests réellement lancés, les résultats
+et les limites restantes. Ne pas déclarer une fonctionnalité validée uniquement parce
+que le code compile. Ne pas fusionner dans `main` sans revue.
+
+### Journal de reprise
+
+- 2026-12-26 — cadrage V2 ; branche créée depuis main ; README et instructions agents
+  ajoutés. État de compilation V2 et essais sur téléphone non vérifiés.
+- Prochaine action : V2-00, puis V2-01/V2-02. Une fois HOME et le catalogue fonctionnels,
+  produire un APK debug de test avant d'implémenter les fonctionnalités optionnelles.
+
 ## Installer
 
 ### Depuis une release
