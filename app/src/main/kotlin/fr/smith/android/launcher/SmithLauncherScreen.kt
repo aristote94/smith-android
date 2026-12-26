@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -79,9 +82,14 @@ internal fun SmithLauncherScreen(
     var drawerOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
     var settingsOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
     var query by rememberSaveable(resetToken) { mutableStateOf("") }
+    val sections = remember(entries) { appSections(entries.orEmpty()) }
+    val letters = remember(sections) { sections.keys.toList() }
+    val catalogue = remember(sections) { sections.values.flatten() }
+    val showIndex = !settingsOpen && !failed && query.isEmpty() && letters.size > 1
+    var jump by rememberSaveable(resetToken) { mutableStateOf<String?>(null) }
     val readout = homeReadout()
     val openDrawer = { drawerOpen = true; settingsOpen = false }
-    val closeDrawer = { drawerOpen = false; settingsOpen = false; query = "" }
+    val closeDrawer = { jump = null; drawerOpen = false; settingsOpen = false; query = "" }
     val openSettings = { drawerOpen = true; settingsOpen = true }
     val openApp: (LauncherEntry) -> Unit = {
         closeDrawer()
@@ -102,8 +110,8 @@ internal fun SmithLauncherScreen(
                         onHorizontalDrag = { _, amount -> drag += amount },
                     )
                 }
-                .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = if (letters.size > 1) 52.dp else 16.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -143,37 +151,32 @@ internal fun SmithLauncherScreen(
             )
             HorizontalDivider(color = Color.White.copy(alpha = 0.22f))
             MediaReadout(media, actions)
-            Spacer(Modifier.height(20.dp))
-            if (favourites.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            if (favourites.isEmpty() && !entries.isNullOrEmpty()) {
                 Text(
-                    stringResource(R.string.launcher_favourites),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color.White,
+                    stringResource(R.string.launcher_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFDDDDDD),
                 )
-                favourites.take(6).chunked(3).forEach { group ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        group.forEach { entry ->
-                            Column(
-                                Modifier.weight(1f).clickable(onClick = { openApp(entry) }).padding(4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                LauncherIcon(entry, preferences.smithIcons)
-                                Text(
-                                    entry.label,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
-                        }
-                        repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
-                    }
+            }
+            favourites.forEach { entry ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { openApp(entry) }.padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LauncherIcon(entry, preferences.smithIcons)
+                    Text(
+                        entry.label,
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-            Button(onClick = openDrawer, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.launcher_apps))
+            TextButton(onClick = openDrawer) {
+                Text(stringResource(R.string.launcher_apps), color = Color.White, letterSpacing = 1.sp)
             }
         }
 
@@ -212,7 +215,7 @@ internal fun SmithLauncherScreen(
                     } else {
                         OutlinedTextField(
                             value = query,
-                            onValueChange = { query = it },
+                            onValueChange = { query = it; jump = null },
                             singleLine = true,
                             label = { Text(stringResource(R.string.launcher_search)) },
                             modifier = Modifier.fillMaxWidth(),
@@ -224,9 +227,20 @@ internal fun SmithLauncherScreen(
                             }
                             entries == null -> Text(stringResource(R.string.state_loading))
                             else -> {
-                                val matches = searchLauncherEntries(entries, query)
+                                val matches = searchLauncherEntries(catalogue, query)
+                                val listState = rememberLazyListState()
+                                LaunchedEffect(query, jump, catalogue) {
+                                    val first = sections[jump]?.firstOrNull()
+                                    if (first != null && query.isEmpty()) {
+                                        listState.scrollToItem(catalogue.indexOf(first))
+                                        jump = null
+                                    }
+                                }
                                 if (matches.isEmpty()) Text(stringResource(R.string.launcher_empty))
-                                LazyColumn(Modifier.weight(1f)) {
+                                LazyColumn(
+                                    Modifier.weight(1f).padding(end = if (showIndex) 40.dp else 0.dp),
+                                    state = listState,
+                                ) {
                                     items(matches, key = { it.key }) { entry ->
                                         Row(
                                             Modifier.fillMaxWidth().padding(vertical = 3.dp),
@@ -256,6 +270,17 @@ internal fun SmithLauncherScreen(
                         }
                     }
                 }
+            }
+        }
+        if (showIndex) {
+            AppIndex(
+                letters,
+                stringResource(R.string.launcher_index),
+                Modifier.align(Alignment.CenterEnd).safeDrawingPadding()
+                    .padding(end = 4.dp).fillMaxHeight(0.67f),
+            ) { letter ->
+                jump = letter
+                openDrawer()
             }
         }
     }

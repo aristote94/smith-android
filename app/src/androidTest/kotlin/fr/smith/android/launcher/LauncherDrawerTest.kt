@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,7 +27,7 @@ class LauncherDrawerTest {
     private val preferences = mutableStateOf(LauncherPreferences())
     private var launched: LauncherEntry? = null
 
-    private fun showLauncher() {
+    private fun showLauncher(entries: List<LauncherEntry> = listOf(notes)) {
         val actions = LauncherActions(
             launch = { launched = it },
             retry = {},
@@ -37,7 +39,7 @@ class LauncherDrawerTest {
         )
         compose.setContent {
             SmithTheme {
-                SmithLauncherScreen(listOf(notes), false, preferences.value, resetToken.value, actions)
+                SmithLauncherScreen(entries, false, preferences.value, resetToken.value, actions)
             }
         }
     }
@@ -67,5 +69,13 @@ class LauncherDrawerTest {
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
         compose.onNodeWithText(notes.label).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(notes, launched) }
+    }
+
+    @Test fun slidingDownIndexFromHomeReachesLastSection() {
+        val apps = ('A'..'Z').map { LauncherEntry("org.example.$it", "Main", "$it Notes") }
+        showLauncher(apps)
+        compose.onNodeWithContentDescription(context.getString(R.string.launcher_index))
+            .performTouchInput { swipeDown() }
+        compose.onNodeWithText(apps.last().label).assertIsDisplayed()
     }
 }

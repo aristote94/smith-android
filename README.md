@@ -14,7 +14,7 @@ l'accès aux sessions médias est facultatif et nécessite le consentement Andro
 
 ## SMITH Launcher V2 — chantier de développement
 
-**État : MVP V2-01 à V2-06 implémenté et CI #21 verte ; APK debug disponible. Validation sur téléphone et intégration Home Assistant réelle restent à faire.** La branche de travail est
+**État : nouvelle navigation alphabétique en cours de validation. La CI #21 correspond à l’ancienne interface. Validation sur téléphone et intégration Home Assistant réelle restent à faire.** La branche de travail est
 `feature/smith-launcher-v2`. La branche `main` reste le pack d'icônes et widget V1 ;
 la V2 déclare le rôle HOME sans supprimer le point d'entrée historique.
 
@@ -139,6 +139,14 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   `fr.smith.android.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
   `ACCESS_NETWORK_STATE` permet de connaître l’état de la connexion. L’APK ne demande
   ni `INTERNET` ni accès général au stockage.
+- 2026-12-26 — V2-04/08 depuis 9ce8cee. SmithLauncherScreen affiche tous les
+  favoris en colonne dans l’ordre choisi. Depuis l’accueil, toucher ou parcourir
+  l’index de droite ouvre directement la section choisie. Le bouton Applications
+  et le glissement vers la gauche conservent l’accès à la recherche.
+  AppIndex expose les lettres disponibles à TalkBack. Ressources FR/EN vérifiées,
+  LauncherCatalogTest et LauncherDrawerTest complétés. CI à vérifier sur la PR nº 1.
+  Sur téléphone, tester le glissement continu, les gestes système, les petites hauteurs
+  et le lancement du septième favori. L’APK nº 21 ne contient pas cette modification.
 - Prochaine action : tester l'APK sur le téléphone cible selon la checklist ci-dessous,
   puis corriger les éventuels défauts observés. V2-07 reste optionnel (démo uniquement).
   Avant diffusion, choisir explicitement une licence open source : aucun fichier

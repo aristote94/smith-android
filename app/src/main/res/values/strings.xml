@@ -76,4 +76,6 @@
     <string name="launcher_media_play">Play</string>
     <string name="launcher_media_pause">Pause</string>
     <string name="launcher_media_next">Next</string>
+    <string name="launcher_index">Alphabetical index</string>
+    <string name="launcher_hint">Slide along the letters to browse apps. Tap a star to add a favourite.</string>
 </resources>

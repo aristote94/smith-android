@@ -26,4 +26,12 @@ class LauncherCatalogTest {
     @Test fun unmatchedQueryReturnsEmpty() {
         assertEquals(emptyList<LauncherEntry>(), searchLauncherEntries(entries, "missing"))
     }
+
+    @Test fun indexGroupsAccentsAndSymbolsWithoutLosingActivities() {
+        val accented = notes.copy(label = " École")
+        val digits = camera.copy(label = "123")
+        val sections = appSections(listOf(digits, accented, editor))
+        assertEquals(listOf("#", "E"), sections.keys.toList())
+        assertEquals(listOf(accented, editor), sections["E"])
+    }
 }
