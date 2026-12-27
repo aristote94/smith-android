@@ -199,6 +199,13 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   9 310, 99e centile 27 ms (debug : 8,6 % et 150 ms). Tests : lint, 48 tests JVM, 20 tests
   instrumentés sur émulateur, dont une lecture audio réelle. Non vérifié : pochette et titre
   d'une vraie session, TalkBack réel, recherche Google de bout en bout.
+- 2026-12-27 — V2-06 depuis 9c96c72. Fond Android par défaut sur HOME uniquement
+  (manifeste, thème, SmithLauncherScreen et HomeVisuals). Dans Apparence, choisir une
+  photo ou désactiver le fond Android pour un aplat AMOLED/graphite avec texture facultative.
+  Retirer la photo restaure le choix précédent. LauncherPreferences et LauncherSheets
+  conservent les photos et anciens fonds unis. L’ancienne texture active par défaut
+  est réinitialisée. XML FR/EN vérifiés, LauncherPreferencesTest complété. Vérifier la CI,
+  puis les fonds fixes et animés, la lisibilité et la persistance sur téléphone.
 - Prochaine action : tester l'APK sur le téléphone cible selon la checklist ci-dessous,
   puis corriger les éventuels défauts observés. V2-07 reste optionnel (démo uniquement).
   Avant diffusion, choisir explicitement une licence open source : aucun fichier

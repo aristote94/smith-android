@@ -47,7 +47,7 @@
     <string name="launcher_clear_wallpaper">Retirer la photo</string>
     <string name="launcher_wallpaper_failed">Impossible de conserver cette photo</string>
     <string name="launcher_open_pack">Ouvrir le pack d’icônes SMITH</string>
-    <string name="launcher_high_contrast">Renforcer le contraste du texte sur la photo</string>
+    <string name="launcher_high_contrast">Renforcer le contraste du texte</string>
     <string name="launcher_media_service">Commandes multimédias SMITH</string>
     <string name="launcher_media_access">Accès multimédia (facultatif)</string>
     <string name="launcher_media_access_explanation">Android accorde un accès étendu aux notifications pour détecter les sessions multimédias. SMITH utilise uniquement les métadonnées et les commandes des sessions, sans lire le contenu des notifications, stocker ces informations ni envoyer de données.</string>
@@ -96,4 +96,5 @@
     <string name="launcher_media_paused">En pause</string>
     <string name="launcher_media_reveal">Touche pour afficher le titre</string>
     <string name="launcher_gesture_row">Glisse une appli vers la droite, ou maintiens-la : vue rapide et raccourcis.</string>
+    <string name="launcher_system_wallpaper">Utiliser le fond d’écran Android</string>
 </resources>
