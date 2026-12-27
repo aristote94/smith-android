@@ -14,9 +14,12 @@ data class LauncherPreferences(
     val highContrast: Boolean = false,
     val indexOnLeft: Boolean = false,
     val haptics: Boolean = true,
-    val texture: Boolean = true,
+    val texture: Boolean = false,
+    val systemWallpaper: Boolean = true,
     val lineIcons: Boolean = true,
 ) {
+    val showsSystemWallpaper: Boolean get() = systemWallpaper && wallpaperUri == null
+
     fun toggleFavourite(key: String): LauncherPreferences = copy(
         favourites = if (key in favourites) favourites.filterNot { it == key } else favourites + key,
     )
@@ -49,7 +52,9 @@ class LauncherPreferenceStore(context: Context) {
         compactClock = storage.getBoolean("compact_clock", false),
         indexOnLeft = storage.getBoolean("index_on_left", false),
         haptics = storage.getBoolean("haptics", true),
-        texture = storage.getBoolean("texture", true),
+        // Old builds wrote texture=true even when the user never chose it.
+        systemWallpaper = storage.getBoolean("system_wallpaper", storage.getBoolean("texture", true)),
+        texture = storage.contains("system_wallpaper") && storage.getBoolean("texture", false),
         lineIcons = storage.getBoolean("line_icons", true),
     )
 
@@ -63,6 +68,7 @@ class LauncherPreferenceStore(context: Context) {
             .putBoolean("compact_clock", value.compactClock)
             .putBoolean("index_on_left", value.indexOnLeft)
             .putBoolean("haptics", value.haptics)
+            .putBoolean("system_wallpaper", value.systemWallpaper)
             .putBoolean("texture", value.texture)
             .putBoolean("line_icons", value.lineIcons)
             .apply()

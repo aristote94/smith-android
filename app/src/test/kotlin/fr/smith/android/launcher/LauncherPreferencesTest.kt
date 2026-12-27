@@ -4,6 +4,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LauncherPreferencesTest {
+    @Test fun photoOverridesWallpaperAndClearingItRestoresPreviousChoice() {
+        val initial = LauncherPreferences()
+        assertEquals(true, initial.showsSystemWallpaper)
+        assertEquals(false, initial.texture)
+        for (system in listOf(true, false)) {
+            val photo = initial.copy(systemWallpaper = system, wallpaperUri = "content://example/image")
+            assertEquals(false, photo.showsSystemWallpaper)
+            assertEquals(system, photo.copy(wallpaperUri = null).showsSystemWallpaper)
+        }
+    }
+
     @Test fun favouritesRemainOrderedAndUnique() {
         val initial = LauncherPreferences()
         val state = initial.toggleFavourite("a/A").toggleFavourite("b/B")

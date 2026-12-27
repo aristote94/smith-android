@@ -113,20 +113,26 @@ internal fun AppMenuSheet(
 internal fun SettingsSheet(preferences: LauncherPreferences, actions: LauncherActions, onDismiss: () -> Unit) {
     LauncherSheet(onDismiss) {
         SheetTitle(R.string.launcher_appearance)
-        Choice(
-            R.string.launcher_palette,
-            LauncherPalette.AMOLED to R.string.launcher_amoled,
-            LauncherPalette.GRAPHITE to R.string.launcher_graphite,
-            selected = preferences.palette,
-        ) { actions.preferences(preferences.copy(palette = it)) }
+        if (preferences.wallpaperUri == null) {
+            SheetSwitch(R.string.launcher_system_wallpaper, preferences.systemWallpaper) {
+                actions.preferences(preferences.copy(systemWallpaper = it))
+            }
+        }
         SheetRow(stringResource(R.string.launcher_choose_wallpaper), onClick = actions.chooseWallpaper)
         if (preferences.wallpaperUri != null) {
+            SheetRow(stringResource(R.string.launcher_clear_wallpaper), onClick = actions.clearWallpaper)
+        }
+        if (preferences.showsSystemWallpaper || preferences.wallpaperUri != null) {
             SheetSwitch(R.string.launcher_high_contrast, preferences.highContrast) {
                 actions.preferences(preferences.copy(highContrast = it))
             }
-            SheetRow(stringResource(R.string.launcher_clear_wallpaper), onClick = actions.clearWallpaper)
-        }
-        if (preferences.wallpaperUri == null) {
+        } else {
+            Choice(
+                R.string.launcher_palette,
+                LauncherPalette.AMOLED to R.string.launcher_amoled,
+                LauncherPalette.GRAPHITE to R.string.launcher_graphite,
+                selected = preferences.palette,
+            ) { actions.preferences(preferences.copy(palette = it)) }
             SheetSwitch(R.string.launcher_texture, preferences.texture) {
                 actions.preferences(preferences.copy(texture = it))
             }

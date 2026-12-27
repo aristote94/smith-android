@@ -93,6 +93,7 @@
         <!-- Rôle HOME distinct du point d'entrée historique du pack d'icônes. -->
         <activity
             android:name=".launcher.SmithHomeActivity"
+            android:theme="@style/Theme.Smith.Home"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">

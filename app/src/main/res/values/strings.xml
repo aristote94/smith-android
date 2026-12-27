@@ -58,7 +58,7 @@
     <string name="launcher_clear_wallpaper">Remove photo</string>
     <string name="launcher_wallpaper_failed">Unable to keep this photo</string>
     <string name="launcher_open_pack">Open SMITH icon pack</string>
-    <string name="launcher_high_contrast">Increase photo contrast for text</string>
+    <string name="launcher_high_contrast">Increase text contrast</string>
     <string name="launcher_media_service">SMITH media controls</string>
     <string name="launcher_media_access">Media access (optional)</string>
     <string name="launcher_media_access_explanation">Android grants broad notification access to discover media sessions. SMITH only uses media session metadata and controls, without reading notification contents, storing media information or sending data.</string>
@@ -107,4 +107,5 @@
     <string name="launcher_media_paused">Paused</string>
     <string name="launcher_media_reveal">Tap to show the title</string>
     <string name="launcher_gesture_row">Swipe an app right, or hold it: quick view and shortcuts.</string>
+    <string name="launcher_system_wallpaper">Use Android wallpaper</string>
 </resources>

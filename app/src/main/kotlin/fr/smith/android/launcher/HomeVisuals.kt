@@ -84,6 +84,15 @@ internal fun homeReadout(): HomeReadout {
 @Composable
 internal fun HomeBackdrop(preferences: LauncherPreferences, quiet: Boolean) {
     val context = LocalContext.current.applicationContext
+    if (preferences.showsSystemWallpaper) {
+        val shade = when {
+            preferences.highContrast -> 0.78f
+            quiet -> 0.68f
+            else -> 0.38f
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = shade)))
+        return
+    }
     val bitmap = remember(preferences.wallpaperUri, context) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(preferences.wallpaperUri, context) {
         bitmap.value = withContext(Dispatchers.IO) {
