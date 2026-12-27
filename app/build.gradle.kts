@@ -65,7 +65,7 @@ android {
         debug {
             // Debug et release cohabitent sur le même appareil : deux packs d'icônes
             // distincts, donc possibilité de comparer sans désinstaller.
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".testbattery"
             versionNameSuffix = "-debug"
         }
         release {
@@ -81,7 +81,7 @@ android {
         // le debug, donc installable par-dessus lui sans perdre les réglages. Non distribuable.
         create("preview") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".testbattery"
             versionNameSuffix = "-preview"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"

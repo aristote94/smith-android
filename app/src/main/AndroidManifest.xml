@@ -3,9 +3,15 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-        Aucun uses-permission. Les préférences et la photo choisie restent locales.
+        Une seule déclaration, facultative : l'accès aux données d'utilisation, qui affiche le
+        temps d'écran des applications. Android ne l'accorde jamais à l'installation, seulement
+        depuis ses réglages. Les préférences et la photo choisie restent locales.
         La liaison du service média est protégée par Android et nécessite consentement explicite.
     -->
+
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- BEGIN generated queries -->
     <!-- Généré par tools/gen_iconpack.py depuis tools/iconpack.json — ne pas éditer. -->
