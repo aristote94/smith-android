@@ -43,6 +43,7 @@ class SmithHomeActivity : ComponentActivity() {
     private val preferenceStore by lazy { LauncherPreferenceStore(this) }
     private val shortcuts by lazy { AppShortcuts(this) }
     private val playback by lazy { PlaybackWatcher(this) }
+    private val battery by lazy { BatteryUsage(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var refreshJob: Job? = null
     private var entries by mutableStateOf<List<LauncherEntry>?>(null)
@@ -96,6 +97,9 @@ class SmithHomeActivity : ComponentActivity() {
                         calendar = ::openCalendar,
                         shortcutsAllowed = shortcuts::allowed,
                         searchWeb = ::searchWeb,
+                        battery = { withContext(Dispatchers.IO) { battery.read() } },
+                        batterySettings = { openFirst(Intent(Intent.ACTION_POWER_USAGE_SUMMARY)) },
+                        usageAccess = ::openUsageAccess,
                     ),
                 )
             }
@@ -182,7 +186,17 @@ class SmithHomeActivity : ComponentActivity() {
             .setPackage("com.google.android.googlequicksearchbox")
             .putExtra(SearchManager.QUERY, query)
         val page = Uri.parse("https://www.google.com/search").buildUpon().appendQueryParameter("q", query).build()
-        for (intent in listOf(google, Intent(Intent.ACTION_VIEW, page))) {
+        openFirst(google, Intent(Intent.ACTION_VIEW, page))
+    }
+
+    /** Page de SMITH si l'appareil la propose, sinon la liste des applications. */
+    private fun openUsageAccess() {
+        val list = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        openFirst(Intent(list).setData(Uri.fromParts("package", packageName, null)), list)
+    }
+
+    private fun openFirst(vararg intents: Intent) {
+        for (intent in intents) {
             try {
                 startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 return

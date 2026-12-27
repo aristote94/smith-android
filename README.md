@@ -2,7 +2,8 @@
 
 Pack d'icônes Android au style industriel sobre, accompagné d'un widget d'accueil.
 La branche V2 ajoute un launcher autonome, sans réseau ni root. Les préférences sont locales ;
-l'accès aux sessions médias est facultatif et nécessite le consentement Android.
+l'accès aux sessions médias et celui aux données d'utilisation sont facultatifs et nécessitent
+le consentement Android.
 
 | | |
 |---|---|
@@ -15,7 +16,8 @@ l'accès aux sessions médias est facultatif et nécessite le consentement Andro
 ## SMITH Launcher V2 — chantier de développement
 
 **État : navigation par gestes implémentée et testée sur téléphone virtuel. La CI #21 correspond à une ancienne interface. Essais sur téléphone physique et intégration Home Assistant réelle restent à faire.** La branche de travail est
-`feature/smith-launcher-gestures`, dérivée de `feature/smith-launcher-v2`. La branche `main` reste le pack d'icônes et widget V1 ;
+`feature/smith-launcher-gestures`, dérivée de `feature/smith-launcher-v2` ;
+la vue batterie est sur `feature/smith-launcher-battery`, dérivée de la précédente. La branche `main` reste le pack d'icônes et widget V1 ;
 la V2 déclare le rôle HOME sans supprimer le point d'entrée historique.
 
 ### Objectif produit
@@ -40,6 +42,7 @@ Créer des assets originaux ou sous licence compatible, documenter leur provenan
 | V2-06 | Implémenté, CI verte ; appareil à tester | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
 | V2-07 | À faire | Home Assistant (optionnel) | Conserver HomeRepository, mode démo clairement identifié ; intégration réelle séparée, URL configurable, secrets hors dépôt et stockés de façon sûre, états offline et erreurs. Aucune connexion par défaut. |
 | V2-08 | En cours (APK contrôlé, essais physiques à faire) | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
+| V2-09 | Implémenté/non validé ; téléphone à tester | Batterie et temps d'écran | État de la batterie, applications les plus présentes à l'écran sur 24 h si l'accès est accordé, liens vers les réglages Android ; refus géré, aucune donnée conservée, aucune consommation par application annoncée. |
 
 ### Gestes
 
@@ -58,10 +61,11 @@ geste a un équivalent sans geste (bouton, menu ou action TalkBack).
 | Maintenir un favori puis le déplacer | Change l'ordre | Actions TalkBack Monter/Descendre |
 | Glisser l'afficheur de lecture | Piste précédente ou suivante | Bouton Suivant, action TalkBack Précédent |
 | Maintenir une zone vide | Personnaliser | Bouton en haut de l'accueil |
+| Toucher la batterie | Batterie et temps d'écran | Personnaliser → Batterie |
 
 Les raccourcis d'applications ne sont fournis par Android qu'au launcher par défaut. Double
 appui pour verrouiller et volet de notifications sont exclus : ils exigeraient un service
-d'accessibilité ou une API non publique. Aucune permission ni dépendance ajoutée.
+d'accessibilité ou une API non publique. Aucun geste ne demande de permission ni de dépendance.
 
 ### Contraintes techniques
 
@@ -199,6 +203,16 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   9 310, 99e centile 27 ms (debug : 8,6 % et 150 ms). Tests : lint, 48 tests JVM, 20 tests
   instrumentés sur émulateur, dont une lecture audio réelle. Non vérifié : pochette et titre
   d'une vraie session, TalkBack réel, recherche Google de bout en bout.
+- 2026-12-27 — PR brouillon [#2](../../pull/2) (gestes → V2) ouverte ;
+  [CI verte sur 9c96c72](https://github.com/aristote94/smith-android/actions/runs/52095984284).
+- 2026-12-27 — V2-09, branche `feature/smith-launcher-battery` depuis 9c96c72. BatteryUsage lit
+  l'état de la batterie et calcule le temps d'écran des dernières 24 h ; BatterySheet l'affiche
+  depuis la batterie de l'accueil ou Personnaliser. Le manifeste déclare PACKAGE_USAGE_STATS,
+  première permission du projet, qu'Android n'accorde que depuis ses réglages. La consommation
+  par application est réservée au système : elle n'est ni estimée ni affichée. assembleDebug,
+  assemblePreview, lintDebug, 54 tests JVM et 24 tests instrumentés (émulateur Android 14)
+  réussis ; affichage du preview contrôlé par captures, avec et sans accès. Non vérifiés :
+  téléphone physique, temps de charge restant, TalkBack réel, CI de ce lot (pas encore de PR).
 - Prochaine action : tester l'APK sur le téléphone cible selon la checklist ci-dessous,
   puis corriger les éventuels défauts observés. V2-07 reste optionnel (démo uniquement).
   Avant diffusion, choisir explicitement une licence open source : aucun fichier
@@ -225,6 +239,14 @@ L'utilisateur peut refuser ou révoquer cet accès : les autres fonctions resten
 Les commandes ne sont activées que si la session les expose. Certaines apps ou appareils
 peuvent ne pas fournir de session ou d'accès compatible.
 
+#### Batterie et temps d'écran (facultatif)
+
+Toucher le pourcentage sur l'accueil. Niveau, charge et température s'affichent sans
+autorisation. Le classement des applications demande l'accès aux données d'utilisation :
+Android ouvre alors un accès étendu à l'historique d'usage. SMITH n'en lit que les passages
+à l'écran des dernières 24 h, page ouverte, sans les conserver ni les envoyer. L'accès se
+retire dans les mêmes réglages et le reste de l'accueil n'en dépend pas.
+
 #### Vérifications physiques avant une release (à faire)
 
 - Installer le debug en parallèle de V1 ; sélectionner SMITH dans les réglages HOME,
@@ -235,6 +257,7 @@ peuvent ne pas fournir de session ou d'accès compatible.
 - Thème : redémarrage, palettes, icônes, fond photo, révocation du document, contraste.
 - Média : refuser l'accès, l'activer volontairement, lire une session locale autorisée,
   tester les boutons supportés, changer de session, fermer le lecteur puis révoquer l'accès.
+- Batterie : comparer le classement au temps d'écran d'Android, refuser puis révoquer l'accès.
 - Mesurer fluidité et mémoire sur le téléphone cible ; ne pas annoncer 120 Hz sans mesure.
 
 ## Installer

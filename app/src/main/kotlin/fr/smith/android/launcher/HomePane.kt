@@ -94,6 +94,7 @@ internal fun HomePane(
     onApps: () -> Unit,
     onSearch: () -> Unit,
     onSettings: () -> Unit,
+    onBattery: () -> Unit,
     onPick: () -> Unit,
 ) {
     val pull = rememberEdgePull(haptics, flick = true, onDown = onSearch, onUp = onApps)
@@ -140,7 +141,7 @@ internal fun HomePane(
             contentPadding = PaddingValues(top = maxHeight * 0.045f, bottom = 12.dp),
             verticalArrangement = TitleTopRestBottom,
         ) {
-            item(key = "title") { HomeTitle(clock, preferences, rows, actions, onSettings) }
+            item(key = "title") { HomeTitle(clock, preferences, rows, actions, onSettings, onBattery) }
             if (favourites.isEmpty() && canPick) {
                 item(key = "welcome") { Welcome(onPick) }
             }
@@ -292,10 +293,11 @@ private fun HomeTitle(
     rows: AppRowActions,
     actions: LauncherActions,
     onSettings: () -> Unit,
+    onBattery: () -> Unit,
 ) {
     val readout = homeReadout()
     val openClock = if (clock == null) Modifier else Modifier.clickable(onClickLabel = clock.label) { rows.open(clock) }
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 24.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 readout.date.uppercase(),
@@ -337,9 +339,15 @@ private fun HomeTitle(
             }
             readout.battery?.let {
                 Text(
-                    (if (preferences.compactClock) "" else "   ") + stringResource(R.string.launcher_battery, it),
+                    stringResource(R.string.launcher_battery, it),
                     color = Muted,
                     fontSize = 14.sp,
+                    modifier = Modifier
+                        .clickable(onClickLabel = stringResource(R.string.launcher_battery_title), onClick = onBattery)
+                        .padding(
+                            start = if (preferences.compactClock) 0.dp else 14.dp,
+                            end = 18.dp, top = 14.dp, bottom = 14.dp,
+                        ),
                 )
             }
         }

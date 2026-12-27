@@ -96,4 +96,16 @@
     <string name="launcher_media_paused">En pause</string>
     <string name="launcher_media_reveal">Touche pour afficher le titre</string>
     <string name="launcher_gesture_row">Glisse une appli vers la droite, ou maintiens-la : vue rapide et raccourcis.</string>
+    <string name="launcher_battery_title">Batterie</string>
+    <string name="launcher_battery_charging">en charge</string>
+    <string name="launcher_battery_full_in">pleine dans %1$s</string>
+    <string name="launcher_battery_temperature">%1$.1f °C</string>
+    <string name="launcher_battery_settings">Batterie dans les réglages Android</string>
+    <string name="launcher_usage_explanation">Autorise l’accès aux données d’utilisation pour voir les applis les plus présentes à l’écran. SMITH ne lit ces durées que lorsque cette page est ouverte, sans les conserver ni les envoyer.</string>
+    <string name="launcher_usage_allow">Autoriser l’accès</string>
+    <string name="launcher_usage_manage">Gérer l’accès aux données d’utilisation</string>
+    <string name="launcher_usage_note">Temps d’écran sur 24 h. Android ne communique pas la consommation exacte de chaque appli : touche une ligne pour la voir dans ses réglages.</string>
+    <string name="launcher_usage_empty">Aucune appli utilisée plus d’une minute sur 24 h.</string>
+    <string name="launcher_minutes">%1$d min</string>
+    <string name="launcher_hours">%1$d h %2$02d</string>
 </resources>

@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
 /** Feuille basse : se referme en la tirant, par Retour ou en touchant à côté. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LauncherSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(close: (() -> Unit) -> Unit) -> Unit) {
+internal fun LauncherSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(close: (() -> Unit) -> Unit) -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     ModalBottomSheet(
@@ -110,8 +110,13 @@ internal fun AppMenuSheet(
 }
 
 @Composable
-internal fun SettingsSheet(preferences: LauncherPreferences, actions: LauncherActions, onDismiss: () -> Unit) {
-    LauncherSheet(onDismiss) {
+internal fun SettingsSheet(
+    preferences: LauncherPreferences,
+    actions: LauncherActions,
+    onBattery: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    LauncherSheet(onDismiss) { close ->
         SheetTitle(R.string.launcher_appearance)
         Choice(
             R.string.launcher_palette,
@@ -172,16 +177,17 @@ internal fun SettingsSheet(preferences: LauncherPreferences, actions: LauncherAc
             MediaAccessSettings(actions.mediaSettings)
         }
         SheetDivider()
+        SheetRow(stringResource(R.string.launcher_battery_title), onClick = { close(onBattery) })
         SheetRow(stringResource(R.string.launcher_open_pack), onClick = actions.pack)
         SheetRow(stringResource(R.string.launcher_home_settings), onClick = actions.homeSettings)
     }
 }
 
 @Composable
-private fun SheetDivider() = HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), color = Color(0xFF313A3E))
+internal fun SheetDivider() = HorizontalDivider(Modifier.padding(horizontal = 24.dp, vertical = 10.dp), color = Color(0xFF313A3E))
 
 @Composable
-private fun SheetTitle(@StringRes text: Int) {
+internal fun SheetTitle(@StringRes text: Int) {
     Text(
         stringResource(text),
         Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
@@ -195,7 +201,7 @@ private fun SheetRow(label: String, @DrawableRes icon: Int, onClick: () -> Unit)
 }
 
 @Composable
-private fun SheetRow(label: String, onClick: () -> Unit, leading: @Composable () -> Unit = {}) {
+internal fun SheetRow(label: String, onClick: () -> Unit, leading: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 54.dp).padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(18.dp),

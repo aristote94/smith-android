@@ -107,4 +107,16 @@
     <string name="launcher_media_paused">Paused</string>
     <string name="launcher_media_reveal">Tap to show the title</string>
     <string name="launcher_gesture_row">Swipe an app right, or hold it: quick view and shortcuts.</string>
+    <string name="launcher_battery_title">Battery</string>
+    <string name="launcher_battery_charging">charging</string>
+    <string name="launcher_battery_full_in">full in %1$s</string>
+    <string name="launcher_battery_temperature">%1$.1f °C</string>
+    <string name="launcher_battery_settings">Battery in Android settings</string>
+    <string name="launcher_usage_explanation">Allow usage access to see which apps spend the most time on screen. SMITH only reads these durations while this page is open, without storing or sending them.</string>
+    <string name="launcher_usage_allow">Allow access</string>
+    <string name="launcher_usage_manage">Manage usage access</string>
+    <string name="launcher_usage_note">Screen time over 24 h. Android does not share the exact consumption of each app: tap a row to see it in Android settings.</string>
+    <string name="launcher_usage_empty">No app used for more than a minute in the last 24 h.</string>
+    <string name="launcher_minutes">%1$d min</string>
+    <string name="launcher_hours">%1$d h %2$02d</string>
 </resources>

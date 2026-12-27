@@ -49,6 +49,9 @@ internal data class LauncherActions(
     val calendar: () -> Unit = {},
     val shortcutsAllowed: () -> Boolean = { true },
     val searchWeb: (String) -> Unit = {},
+    val battery: suspend () -> BatteryReport = { BatteryReport() },
+    val batterySettings: () -> Unit = {},
+    val usageAccess: () -> Unit = {},
 )
 
 /** PICK est la liste des applications, où toucher une ligne choisit un favori. */
@@ -67,6 +70,7 @@ internal fun SmithLauncherScreen(
     var pane by rememberSaveable(resetToken) { mutableStateOf(LauncherPane.HOME) }
     var query by rememberSaveable(resetToken) { mutableStateOf("") }
     var settingsOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
+    var batteryOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
     var menuKey by rememberSaveable(resetToken) { mutableStateOf<String?>(null) }
     val scrubbed = remember(resetToken) { mutableStateOf<String?>(null) }
 
@@ -129,6 +133,7 @@ internal fun SmithLauncherScreen(
                             onApps = showApps,
                             onSearch = search,
                             onSettings = { settingsOpen = true },
+                            onBattery = { batteryOpen = true },
                             onPick = { appsState.requestScrollToItem(0); pane = LauncherPane.PICK },
                         )
                         failed || entries == null -> CatalogueStatus(failed, actions.retry)
@@ -208,7 +213,15 @@ internal fun SmithLauncherScreen(
             )
         }
         if (settingsOpen) {
-            SettingsSheet(preferences, actions, onDismiss = { settingsOpen = false })
+            SettingsSheet(
+                preferences = preferences,
+                actions = actions,
+                onBattery = { batteryOpen = true },
+                onDismiss = { settingsOpen = false },
+            )
+        }
+        if (batteryOpen) {
+            BatterySheet(entries.orEmpty(), preferences, actions, onDismiss = { batteryOpen = false })
         }
     }
 }
