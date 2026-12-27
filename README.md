@@ -221,6 +221,10 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   réussis ; affichage du preview contrôlé par captures, avec et sans accès. Non vérifiés :
   téléphone physique, temps de charge restant, TalkBack réel, CI de ce lot (pas encore de PR).
 - 2026-12-27 — Branche de test uniquement. Assemblage de 34f7333 et 7145cf9 avec identifiant fr.smith.android.testbattery et libellé SMITH Test pour cohabiter avec le debug. Vérifier la CI et le fonctionnement sur téléphone. Ne pas fusionner cet identifiant de test.
+- 2026-12-27 — Depuis da386ee, SMITH Notifs (fr.smith.android.testbadges) cohabite
+  avec SMITH Test. FavouriteBadges, SmithMediaListener, HomePane et réglages FR/EN
+  ajoutent les compteurs. XML vérifiés, tests JVM ajoutés. Vérifier la CI et sur
+  téléphone la réception, le retrait, les groupes, le refus et la révocation.
 - Prochaine action : tester l'APK sur le téléphone cible selon la checklist ci-dessous,
   puis corriger les éventuels défauts observés. V2-07 reste optionnel (démo uniquement).
   Avant diffusion, choisir explicitement une licence open source : aucun fichier
@@ -237,12 +241,15 @@ l'application précédente. Le pack V1 reste accessible depuis le menu Personnal
 Le debug (`fr.smith.android.debug`) peut cohabiter avec le release (`fr.smith.android`).
 Ne pas confondre compilation réussie et validation des interactions sur téléphone.
 
-#### Média (facultatif)
+#### Notifications et médias (facultatif)
 
-Dans Personnaliser → Accès multimédia, lire le texte d'information puis ouvrir les
-réglages Android. Android donne un accès étendu aux notifications à un service approuvé ;
-SMITH ne consulte que les sessions médias actives via MediaSessionManager, sans lire
-ni stocker le contenu des notifications, sans réseau et sans permission privilégiée.
+Dans Personnaliser, activer « Pastilles sur les favoris », puis « Gérer l’accès aux
+notifications » et autoriser SMITH Notifs dans Android. Le nombre indique les
+notifications actives effaçables du profil courant dont Android autorise la pastille.
+Les résumés de groupe sont exclus. Ce nombre peut différer des messages non lus.
+Les compteurs restent en mémoire pendant l’affichage de l’accueil. Les textes des
+notifications ne sont ni exploités ni sauvegardés. Le même accès permet les commandes
+des sessions multimédias. Désactiver les pastilles conserve les commandes média.
 L'utilisateur peut refuser ou révoquer cet accès : les autres fonctions restent disponibles.
 Les commandes ne sont activées que si la session les expose. Certaines apps ou appareils
 peuvent ne pas fournir de session ou d'accès compatible.

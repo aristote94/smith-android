@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">SMITH Test</string>
+    <string name="app_name" translatable="false">SMITH Notifs</string>
 
     <!-- Écran principal -->
     <string name="home_title" translatable="false">S  M  I  T  H</string>
@@ -32,7 +32,7 @@
 
     <!-- Widget -->
     <string name="widget_description">Daily overview of the house</string>
-    <string name="widget_label" translatable="false">SMITH Test</string>
+    <string name="widget_label" translatable="false">SMITH Notifs</string>
 
     <!-- Accessibilité et retours -->
     <string name="cd_status">Overall status: %1$s</string>
@@ -59,11 +59,11 @@
     <string name="launcher_wallpaper_failed">Unable to keep this photo</string>
     <string name="launcher_open_pack">Open SMITH icon pack</string>
     <string name="launcher_high_contrast">Increase text contrast</string>
-    <string name="launcher_media_service">SMITH media controls</string>
-    <string name="launcher_media_access">Media access (optional)</string>
-    <string name="launcher_media_access_explanation">Android grants broad notification access to discover media sessions. SMITH only uses media session metadata and controls, without reading notification contents, storing media information or sending data.</string>
-    <string name="launcher_media_settings">Manage media access</string>
-    <string name="launcher_media_settings_unavailable">Media access settings unavailable</string>
+    <string name="launcher_media_service">SMITH · Notifications and media</string>
+    <string name="launcher_media_access">Notifications and media (optional)</string>
+    <string name="launcher_media_access_explanation">Android grants broad notification access. SMITH counts active notifications for favourites and uses media sessions. Message content stays private. Counts stay in memory and are never saved or sent.</string>
+    <string name="launcher_media_settings">Manage notification access</string>
+    <string name="launcher_media_settings_unavailable">Notification access unavailable</string>
     <string name="launcher_media_previous">Previous</string>
     <string name="launcher_media_play">Play</string>
     <string name="launcher_media_pause">Pause</string>
@@ -120,4 +120,6 @@
     <string name="launcher_usage_empty">No app used for more than a minute in the last 24 h.</string>
     <string name="launcher_minutes">%1$d min</string>
     <string name="launcher_hours">%1$d h %2$02d</string>
+    <string name="launcher_badges">Badges on favourites</string>
+    <string name="launcher_badge_count">Active notifications: %1$d</string>
 </resources>

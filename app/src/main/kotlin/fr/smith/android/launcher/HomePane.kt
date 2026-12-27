@@ -60,6 +60,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.smith.android.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -97,6 +101,14 @@ internal fun HomePane(
     onBattery: () -> Unit,
     onPick: () -> Unit,
 ) {
+    val counts by FavouriteBadges.counts.collectAsStateWithLifecycle()
+    LifecycleStartEffect(favourites, preferences.badges) {
+        FavouriteBadges.packages.value = if (preferences.badges) favourites.map { it.packageName }.toSet() else emptySet()
+        onStopOrDispose {
+            FavouriteBadges.packages.value = emptySet()
+            FavouriteBadges.counts.value = emptyMap()
+        }
+    }
     val pull = rememberEdgePull(haptics, flick = true, onDown = onSearch, onUp = onApps)
     val openApps by rememberUpdatedState(onApps)
     val openSettings by rememberUpdatedState(onSettings)
@@ -146,6 +158,8 @@ internal fun HomePane(
                 item(key = "welcome") { Welcome(onPick) }
             }
             itemsIndexed(order, key = { _, entry -> entry.key }) { index, entry ->
+                val count = if (preferences.badges) counts[entry.packageName] ?: 0 else 0
+                val badgeLabel = stringResource(R.string.launcher_badge_count, count)
                 val lifted = dragged == entry.key
                 val up = stringResource(R.string.launcher_move_up)
                 val down = stringResource(R.string.launcher_move_down)
@@ -205,6 +219,7 @@ internal fun HomePane(
                                 }
                                 .semantics {
                                     contentDescription = entry.label
+                                    if (count > 0) stateDescription = badgeLabel
                                     customActions = buildList {
                                         add(CustomAccessibilityAction(quickLabel) { quick = entry.key; true })
                                         if (index > 0) {
@@ -218,6 +233,16 @@ internal fun HomePane(
                             contentAlignment = Alignment.Center,
                         ) {
                             HomeIcon(entry, preferences)
+                            if (count > 0) {
+                                androidx.compose.material3.Badge(
+                                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp)
+                                        .clearAndSetSemantics {},
+                                    containerColor = Color(0xFFFFCE78),
+                                    contentColor = Color(0xFF17130B),
+                                ) {
+                                    Text(if (count > 99) "99+" else count.toString(), fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                         if (quick == entry.key) {
                             QuickView(entry, rows, actions) { quick = null }

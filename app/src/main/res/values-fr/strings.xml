@@ -48,11 +48,11 @@
     <string name="launcher_wallpaper_failed">Impossible de conserver cette photo</string>
     <string name="launcher_open_pack">Ouvrir le pack d’icônes SMITH</string>
     <string name="launcher_high_contrast">Renforcer le contraste du texte</string>
-    <string name="launcher_media_service">Commandes multimédias SMITH</string>
-    <string name="launcher_media_access">Accès multimédia (facultatif)</string>
-    <string name="launcher_media_access_explanation">Android accorde un accès étendu aux notifications pour détecter les sessions multimédias. SMITH utilise uniquement les métadonnées et les commandes des sessions, sans lire le contenu des notifications, stocker ces informations ni envoyer de données.</string>
-    <string name="launcher_media_settings">Gérer l’accès multimédia</string>
-    <string name="launcher_media_settings_unavailable">Réglages d’accès multimédia indisponibles</string>
+    <string name="launcher_media_service">SMITH · Notifications et médias</string>
+    <string name="launcher_media_access">Notifications et médias (facultatif)</string>
+    <string name="launcher_media_access_explanation">Android accorde un accès étendu aux notifications. SMITH compte les notifications actives des favoris et utilise les sessions multimédias. Le contenu des messages reste privé. Les compteurs restent en mémoire, sans envoi ni sauvegarde.</string>
+    <string name="launcher_media_settings">Gérer l’accès aux notifications</string>
+    <string name="launcher_media_settings_unavailable">Accès aux notifications indisponible</string>
     <string name="launcher_media_previous">Précédent</string>
     <string name="launcher_media_play">Lecture</string>
     <string name="launcher_media_pause">Pause</string>
@@ -109,4 +109,6 @@
     <string name="launcher_usage_empty">Aucune appli utilisée plus d’une minute sur 24 h.</string>
     <string name="launcher_minutes">%1$d min</string>
     <string name="launcher_hours">%1$d h %2$02d</string>
+    <string name="launcher_badges">Pastilles sur les favoris</string>
+    <string name="launcher_badge_count">Notifications actives : %1$d</string>
 </resources>
