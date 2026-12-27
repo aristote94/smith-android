@@ -1,5 +1,7 @@
 package fr.smith.android.launcher
 
+import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
@@ -27,6 +29,8 @@ internal data class LauncherMediaState(
     val artist: String? = null,
     val playing: Boolean = false,
     val controls: MediaControls = MediaControls(),
+    val packageName: String? = null,
+    val art: Bitmap? = null,
 )
 
 /** RAM only. All session access and user-initiated commands run on the main thread. */
@@ -50,8 +54,31 @@ internal object LauncherMedia {
             artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)?.ifBlank { null },
             playing = playback.isPlaying(),
             controls = mediaControls(playback?.actions ?: 0L, playback.isPlaying()),
+            packageName = selected?.packageName,
+            art = metadata?.let(::thumbnail),
         )
     }
+
+    /** Vignette réduite : la pochette d'origine peut peser plusieurs mégaoctets. */
+    private fun thumbnail(metadata: MediaMetadata): Bitmap? {
+        val source = metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
+            ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+            ?: return null
+        val side = minOf(source.width, source.height)
+        if (side <= 0) return null
+        val scale = THUMBNAIL_PX.toFloat() / side
+        return try {
+            Bitmap.createBitmap(
+                source, (source.width - side) / 2, (source.height - side) / 2, side, side,
+                Matrix().apply { setScale(scale, scale) }, true,
+            )
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
+
+    private const val THUMBNAIL_PX = 132
 
     fun clear() {
         active = null

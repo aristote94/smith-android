@@ -1,59 +1,34 @@
 package fr.smith.android.launcher
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import fr.smith.android.R
 
 internal data class LauncherActions(
@@ -68,7 +43,16 @@ internal data class LauncherActions(
     val mediaToggle: () -> Unit = {},
     val mediaPrevious: () -> Unit = {},
     val mediaNext: () -> Unit = {},
+    val appInfo: (LauncherEntry) -> Unit = {},
+    val shortcuts: suspend (LauncherEntry) -> List<AppShortcut> = { emptyList() },
+    val launchShortcut: (AppShortcut) -> Unit = {},
+    val calendar: () -> Unit = {},
+    val shortcutsAllowed: () -> Boolean = { true },
+    val searchWeb: (String) -> Unit = {},
 )
+
+/** PICK est la liste des applications, où toucher une ligne choisit un favori. */
+internal enum class LauncherPane { HOME, APPS, PICK, SEARCH }
 
 @Composable
 internal fun SmithLauncherScreen(
@@ -79,264 +63,159 @@ internal fun SmithLauncherScreen(
     actions: LauncherActions,
     media: LauncherMediaState = LauncherMediaState(),
 ) {
-    var drawerOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
-    var settingsOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
+    // Le bouton Home incrémente resetToken : tout état de navigation repart de l'accueil.
+    var pane by rememberSaveable(resetToken) { mutableStateOf(LauncherPane.HOME) }
     var query by rememberSaveable(resetToken) { mutableStateOf("") }
+    var settingsOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
+    var menuKey by rememberSaveable(resetToken) { mutableStateOf<String?>(null) }
+    val scrubbed = remember(resetToken) { mutableStateOf<String?>(null) }
+
+    val haptics = rememberLauncherHaptics(preferences.haptics)
     val sections = remember(entries) { appSections(entries.orEmpty()) }
-    val letters = remember(sections) { sections.keys.toList() }
-    val catalogue = remember(sections) { sections.values.flatten() }
-    val showIndex = !settingsOpen && !failed && query.isEmpty() && letters.size > 1
-    var jump by rememberSaveable(resetToken) { mutableStateOf<String?>(null) }
-    val readout = homeReadout()
-    val openDrawer = { drawerOpen = true; settingsOpen = false }
-    val closeDrawer = { jump = null; drawerOpen = false; settingsOpen = false; query = "" }
-    val openSettings = { drawerOpen = true; settingsOpen = true }
-    val openApp: (LauncherEntry) -> Unit = {
-        closeDrawer()
-        actions.launch(it)
+    val positions = remember(sections) { sectionPositions(sections) }
+    val letters = remember(sections) { listOf(INDEX_HOME) + sections.keys }
+    val byKey = remember(entries) { entries.orEmpty().associateBy { it.key } }
+    val favourites = remember(byKey, preferences.favourites) { preferences.favourites.mapNotNull(byKey::get) }
+    val appsState = rememberLazyListState()
+
+    val goHome = { pane = LauncherPane.HOME; query = "" }
+    val showApps = { appsState.requestScrollToItem(0); pane = LauncherPane.APPS }
+    val search = { query = ""; pane = LauncherPane.SEARCH }
+    val toggleFavourite: (LauncherEntry) -> Unit = {
+        haptics.tick()
+        actions.preferences(preferences.toggleFavourite(it.key))
     }
-    BackHandler { if (drawerOpen) closeDrawer() }
-    val favourites = preferences.favourites.mapNotNull { key -> entries?.firstOrNull { it.key == key } }
-    val closeLabel = stringResource(R.string.launcher_close)
+    // Instance stable : sinon chaque recomposition de l'écran entraîne toutes les lignes.
+    val rows = remember(goHome, actions, toggleFavourite) {
+        AppRowActions(
+            open = { goHome(); actions.launch(it) },
+            menu = { menuKey = it.key },
+            toggleFavourite = toggleFavourite,
+        )
+    }
+    val focus = remember(scrubbed) { { scrubbed.value } }
+    val target = remember(entries, query) { bestLauncherMatch(entries.orEmpty(), query) }
+    val searchWeb = {
+        val words = query.trim()
+        goHome()
+        actions.searchWeb(words)
+    }
+    BackHandler { goHome() }
+
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        HomeBackdrop(preferences)
-        Column(
-            modifier = Modifier.fillMaxSize().safeDrawingPadding()
-                .pointerInput(resetToken) {
-                    var drag = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { drag = 0f },
-                        onDragEnd = { if (drag < -56.dp.toPx()) openDrawer() },
-                        onHorizontalDrag = { _, amount -> drag += amount },
-                    )
-                }
-                .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = if (letters.size > 1) 52.dp else 16.dp, top = 12.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.app_name),
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleMedium,
-                    letterSpacing = 4.sp,
-                )
-                Spacer(Modifier.weight(1f))
-                if (readout.battery != null) {
-                    Text(
-                        stringResource(R.string.launcher_battery, readout.battery),
-                        color = Color(0xFFD8D8D8),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-                TextButton(onClick = openSettings) {
-                    Text(stringResource(R.string.launcher_customize), color = Color.White)
-                }
-            }
-
-            Spacer(Modifier.height(if (preferences.compactClock) 4.dp else 40.dp))
-            Text(
-                readout.time,
-                color = Color.White,
-                fontSize = if (preferences.compactClock || readout.time.length > 6) 48.sp else 72.sp,
-                fontWeight = FontWeight.Light,
-                letterSpacing = (-2).sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(
-                readout.date,
-                color = Color(0xFFDDDDDD),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            HorizontalDivider(color = Color.White.copy(alpha = 0.22f))
-            MediaReadout(media, actions)
-            Spacer(Modifier.height(8.dp))
-            if (favourites.isEmpty() && !entries.isNullOrEmpty()) {
-                Text(
-                    stringResource(R.string.launcher_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFDDDDDD),
-                )
-            }
-            favourites.forEach { entry ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { openApp(entry) }.padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LauncherIcon(entry, preferences.smithIcons)
-                    Text(
-                        entry.label,
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            TextButton(onClick = openDrawer) {
-                Text(stringResource(R.string.launcher_apps), color = Color.White, letterSpacing = 1.sp)
-            }
-        }
-
-        if (drawerOpen) {
-            Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f))
-                    .clickable(onClick = closeDrawer).semantics { contentDescription = closeLabel },
-            )
-        }
-
-        AnimatedVisibility(
-            visible = drawerOpen,
-            modifier = Modifier.align(Alignment.CenterEnd),
-            enter = slideInHorizontally { it } + fadeIn(),
-            exit = slideOutHorizontally { it } + fadeOut(),
-        ) {
-            Surface(
-                modifier = Modifier.fillMaxHeight().widthIn(max = 440.dp).fillMaxWidth(0.94f),
-                color = Color(0xFF141618),
-                contentColor = Color.White,
-            ) {
-                Column(
-                    Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(if (settingsOpen) R.string.launcher_customize else R.string.launcher_apps),
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleLarge,
+        HomeBackdrop(preferences, quiet = pane != LauncherPane.HOME)
+        Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+            Box(Modifier.weight(1f)) {
+                AnimatedContent(
+                    targetState = pane,
+                    transitionSpec = {
+                        val direction = if (targetState == LauncherPane.HOME) -1 else 1
+                        (fadeIn() + slideInVertically { direction * it / 12 }) togetherWith
+                            (fadeOut() + slideOutVertically { -direction * it / 12 })
+                    },
+                    // PICK et APPS partagent la même liste : pas d'animation entre les deux.
+                    contentKey = { if (it == LauncherPane.PICK) LauncherPane.APPS else it },
+                    label = "pane",
+                ) { shown ->
+                    when {
+                        shown == LauncherPane.HOME -> HomePane(
+                            favourites = favourites,
+                            canPick = !entries.isNullOrEmpty(),
+                            clock = remember(entries) { entries?.firstOrNull { it.packageName in CLOCK_PACKAGES } },
+                            preferences = preferences,
+                            haptics = haptics,
+                            rows = rows,
+                            actions = actions,
+                            onApps = showApps,
+                            onSearch = search,
+                            onSettings = { settingsOpen = true },
+                            onPick = { appsState.requestScrollToItem(0); pane = LauncherPane.PICK },
                         )
-                        TextButton(onClick = closeDrawer) { Text(closeLabel) }
+                        failed || entries == null -> CatalogueStatus(failed, actions.retry)
+                        shown == LauncherPane.SEARCH -> SearchPane(
+                            results = remember(entries, query, favourites) {
+                                if (query.isBlank()) favourites.ifEmpty { entries } else searchLauncherEntries(entries, query)
+                            },
+                            query = query,
+                            target = target,
+                            onWeb = searchWeb,
+                            preferences = preferences,
+                            haptics = haptics,
+                            rows = rows,
+                            onDismiss = goHome,
+                        )
+                        else -> AppsPane(
+                            sections = sections,
+                            state = appsState,
+                            picking = pane == LauncherPane.PICK,
+                            focus = focus,
+                            preferences = preferences,
+                            haptics = haptics,
+                            rows = rows,
+                            onDismiss = goHome,
+                        )
                     }
-                    if (settingsOpen) {
-                        LauncherSettings(preferences, actions)
-                    } else {
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it; jump = null },
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.launcher_search)) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        when {
-                            failed -> {
-                                Text(stringResource(R.string.state_error))
-                                TextButton(onClick = actions.retry) { Text(stringResource(R.string.launcher_retry)) }
-                            }
-                            entries == null -> Text(stringResource(R.string.state_loading))
-                            else -> {
-                                val matches = searchLauncherEntries(catalogue, query)
-                                val listState = rememberLazyListState()
-                                LaunchedEffect(query, jump, catalogue) {
-                                    val first = sections[jump]?.firstOrNull()
-                                    if (first != null && query.isEmpty()) {
-                                        listState.scrollToItem(catalogue.indexOf(first))
-                                        jump = null
-                                    }
-                                }
-                                if (matches.isEmpty()) Text(stringResource(R.string.launcher_empty))
-                                LazyColumn(
-                                    Modifier.weight(1f).padding(end = if (showIndex) 40.dp else 0.dp),
-                                    state = listState,
-                                ) {
-                                    items(matches, key = { it.key }) { entry ->
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Row(
-                                                Modifier.weight(1f).clickable { openApp(entry) }.padding(vertical = 6.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                LauncherIcon(entry, preferences.smithIcons)
-                                                Text(entry.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                            }
-                                            val selected = entry.key in preferences.favourites
-                                            val toggle = stringResource(
-                                                if (selected) R.string.launcher_unfavourite else R.string.launcher_favourite,
-                                                entry.label,
-                                            )
-                                            TextButton(
-                                                onClick = { actions.preferences(preferences.toggleFavourite(entry.key)) },
-                                                modifier = Modifier.semantics { contentDescription = toggle },
-                                            ) { Text(if (selected) "★" else "☆", fontSize = 23.sp) }
-                                        }
-                                    }
-                                }
-                            }
+                }
+                if (pane != LauncherPane.SEARCH && !failed && sections.size > 1) {
+                    AppIndex(
+                        letters = letters,
+                        description = stringResource(R.string.launcher_index),
+                        onLeft = preferences.indexOnLeft,
+                        haptics = haptics,
+                        modifier = Modifier
+                            // En bas, sur la moitié de l'écran : tout l'alphabet d'un seul geste du pouce.
+                            .align(if (preferences.indexOnLeft) AbsoluteAlignment.BottomLeft else AbsoluteAlignment.BottomRight)
+                            .padding(bottom = 8.dp)
+                            .heightIn(min = 300.dp)
+                            .fillMaxHeight(0.5f),
+                    ) { letter ->
+                        scrubbed.value = letter
+                        if (letter == INDEX_HOME) {
+                            goHome()
+                        } else if (letter != null) {
+                            positions[letter]?.let { appsState.requestScrollToItem(it) }
+                            if (pane == LauncherPane.HOME) pane = LauncherPane.APPS
                         }
                     }
                 }
             }
-        }
-        if (showIndex) {
-            AppIndex(
-                letters,
-                stringResource(R.string.launcher_index),
-                Modifier.align(Alignment.CenterEnd).safeDrawingPadding()
-                    .padding(end = 4.dp).fillMaxHeight(0.67f),
-            ) { letter ->
-                jump = letter
-                openDrawer()
+            AnimatedVisibility(pane == LauncherPane.HOME && media.hasSession) {
+                NowPlaying(media, actions, haptics) {
+                    val player = entries?.firstOrNull { it.packageName == media.packageName }
+                    if (player != null) actions.launch(player) else if (!media.connected) actions.mediaSettings()
+                }
             }
+            LauncherBar(
+                pane = pane,
+                query = query,
+                onQuery = { query = it },
+                onSubmit = {
+                    if (query.isNotBlank()) target?.let(rows.open) ?: searchWeb()
+                },
+                onSearch = search,
+                onApps = showApps,
+                onHome = goHome,
+            )
+        }
+
+        menuKey?.let(byKey::get)?.let { entry ->
+            AppMenuSheet(
+                entry = entry,
+                preferences = preferences,
+                actions = actions,
+                onToggleFavourite = { toggleFavourite(entry) },
+                onDismiss = { menuKey = null },
+            )
+        }
+        if (settingsOpen) {
+            SettingsSheet(preferences, actions, onDismiss = { settingsOpen = false })
         }
     }
 }
 
-@Composable
-private fun LauncherSettings(preferences: LauncherPreferences, actions: LauncherActions) {
-    Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(stringResource(R.string.launcher_palette), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                LauncherPalette.AMOLED to R.string.launcher_amoled,
-                LauncherPalette.GRAPHITE to R.string.launcher_graphite,
-            ).forEach { (palette, label) ->
-                val choose = { actions.preferences(preferences.copy(palette = palette)) }
-                if (preferences.palette == palette) {
-                    Button(onClick = choose, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
-                } else {
-                    OutlinedButton(onClick = choose, modifier = Modifier.weight(1f)) { Text(stringResource(label)) }
-                }
-            }
-        }
-        OutlinedButton(onClick = actions.chooseWallpaper, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.launcher_choose_wallpaper))
-        }
-        if (preferences.wallpaperUri != null) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val contrastLabel = stringResource(R.string.launcher_high_contrast)
-                Text(contrastLabel, modifier = Modifier.weight(1f))
-                Switch(
-                    checked = preferences.highContrast,
-                    onCheckedChange = { actions.preferences(preferences.copy(highContrast = it)) },
-                    modifier = Modifier.semantics { contentDescription = contrastLabel },
-                )
-            }
-            TextButton(onClick = actions.clearWallpaper) { Text(stringResource(R.string.launcher_clear_wallpaper)) }
-        }
-        OutlinedButton(
-            onClick = { actions.preferences(preferences.copy(smithIcons = !preferences.smithIcons)) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(if (preferences.smithIcons) R.string.launcher_icons_smith else R.string.launcher_icons_original))
-        }
-        OutlinedButton(
-            onClick = { actions.preferences(preferences.copy(compactClock = !preferences.compactClock)) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(if (preferences.compactClock) R.string.launcher_clock_compact else R.string.launcher_clock_large))
-        }
-        HorizontalDivider()
-        MediaAccessSettings(actions.mediaSettings)
-        HorizontalDivider()
-        TextButton(onClick = actions.pack) { Text(stringResource(R.string.launcher_open_pack)) }
-        TextButton(onClick = actions.homeSettings) { Text(stringResource(R.string.launcher_home_settings)) }
-    }
-}
+/** Aucune catégorie Android standard pour l'horloge ; absente de la liste, l'heure reste un simple texte. */
+private val CLOCK_PACKAGES = setOf(
+    "com.google.android.deskclock",
+    "com.android.deskclock",
+    "com.sec.android.app.clockpackage",
+)

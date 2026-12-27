@@ -14,8 +14,8 @@ l'accès aux sessions médias est facultatif et nécessite le consentement Andro
 
 ## SMITH Launcher V2 — chantier de développement
 
-**État : nouvelle navigation alphabétique en cours de validation. La CI #21 correspond à l’ancienne interface. Validation sur téléphone et intégration Home Assistant réelle restent à faire.** La branche de travail est
-`feature/smith-launcher-v2`. La branche `main` reste le pack d'icônes et widget V1 ;
+**État : navigation par gestes implémentée et testée sur téléphone virtuel. La CI #21 correspond à une ancienne interface. Essais sur téléphone physique et intégration Home Assistant réelle restent à faire.** La branche de travail est
+`feature/smith-launcher-gestures`, dérivée de `feature/smith-launcher-v2`. La branche `main` reste le pack d'icônes et widget V1 ;
 la V2 déclare le rôle HOME sans supprimer le point d'entrée historique.
 
 ### Objectif produit
@@ -40,6 +40,28 @@ Créer des assets originaux ou sous licence compatible, documenter leur provenan
 | V2-06 | Implémenté, CI verte ; appareil à tester | Personnalisation | Choix du fond, placement des éléments selon options, icônes SMITH, favoris et préférences persistantes ; aucune collecte ni réseau requis pour le launcher. |
 | V2-07 | À faire | Home Assistant (optionnel) | Conserver HomeRepository, mode démo clairement identifié ; intégration réelle séparée, URL configurable, secrets hors dépôt et stockés de façon sûre, états offline et erreurs. Aucune connexion par défaut. |
 | V2-08 | En cours (APK contrôlé, essais physiques à faire) | Qualité et distribution | Tests JVM/UI ciblés, lint et build debug, revue de permissions, profilage sur téléphone, APK via CI ; documenter les limites et la procédure de retour au launcher précédent. |
+
+### Gestes
+
+Une seule surface : l'accueil, la liste et la recherche se succèdent sous le pouce. Chaque
+geste a un équivalent sans geste (bouton, menu ou action TalkBack).
+
+| Geste | Effet | Sans geste |
+|---|---|---|
+| Glisser sur l'alphabet (moitié basse de l'écran) | L'index se creuse en vague, la liste suit la lettre ; ★ ramène à l'accueil | Actions TalkBack par lettre |
+| Tirer l'accueil vers le haut, ou glisser une zone vide vers la gauche | Toutes les applications | Bouton de la barre basse |
+| Tirer l'accueil vers le bas | Recherche, clavier ouvert ; Entrée ouvre l'application visée, sinon cherche sur Google | Barre Google en bas |
+| Tirer la liste ou la recherche vers le bas | Retour à l'accueil | Bouton Fermer, Retour, Home |
+| Glisser un favori vers la droite, ou le maintenir | Vue rapide : nom, raccourcis, options | Action TalkBack |
+| Glisser une application de la liste vers la droite, ou la maintenir | Options : raccourcis, favori, infos | Action TalkBack |
+| Glisser une application vers la gauche dans la liste | Ajoute ou retire le favori | Menu d'options |
+| Maintenir un favori puis le déplacer | Change l'ordre | Actions TalkBack Monter/Descendre |
+| Glisser l'afficheur de lecture | Piste précédente ou suivante | Bouton Suivant, action TalkBack Précédent |
+| Maintenir une zone vide | Personnaliser | Bouton en haut de l'accueil |
+
+Les raccourcis d'applications ne sont fournis par Android qu'au launcher par défaut. Double
+appui pour verrouiller et volet de notifications sont exclus : ils exigeraient un service
+d'accessibilité ou une API non publique. Aucune permission ni dépendance ajoutée.
 
 ### Contraintes techniques
 
@@ -148,6 +170,35 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   Sur téléphone, tester le glissement continu, les gestes système, les petites hauteurs
   et le lancement du septième favori. L’APK nº 21 ne contient pas cette modification.
 - 2026-12-26 — [CI sur 22f3040](https://github.com/aristote94/smith-android/actions/runs/51969248455). APK debug, tests JVM et compilation des tests instrumentés réussis. Lint a détecté le libellé launcher_favourites inutilisé. Suppression dans strings.xml FR et EN. Essais sur téléphone toujours à faire.
+- 2026-12-26 — V2-02/04/05/06 depuis 63d2242, branche `feature/smith-launcher-gestures`,
+  commit « Rebuild launcher around thumb gestures ». Le tiroir est remplacé par une surface unique pilotée par
+  gestes (voir « Gestes »). SmithLauncherScreen est découpé en HomePane, AppsPane, AppRows,
+  LauncherBar, LauncherSheets et LauncherGestures ; AppIndex devient une vague ; AppShortcuts
+  lit les raccourcis Android ; recherche classée et insensible aux accents ; index à gauche
+  ou à droite et retour tactile réglables. `tools/vm.sh` ajoute un téléphone virtuel.
+  assembleDebug, lintDebug et testDebugUnitTest (47 tests) réussis en local. Sur émulateur
+  Pixel 6 / Android 14 : 17 tests instrumentés réussis, en anglais puis en français ;
+  paysage, police à 160 % et index à gauche contrôlés par captures. Non vérifiés :
+  téléphone physique, ressenti du retour tactile, fluidité, TalkBack réel, session média
+  réelle, photo de fond, APK release (R8). CI non exécutée sur ce lot.
+- 2026-12-26 — fluidité, après b04ea9d. Parcourir l'alphabet ne recompose plus l'écran ni
+  les lignes, les pictogrammes de glissement ne sont composés que pendant le geste et les
+  icônes sont préchargées. Type de build `preview` (R8, signature debug, non distribuable).
+  Émulateur, images en retard avant (debug) → après (preview), deux passages chacun :
+  défilement 12–15 % → 6–7 %, alphabet 9–12 % → 2–3 %. Un à-coup subsiste à l'ouverture de la
+  liste. Lint, 47 tests JVM et 17 tests instrumentés (debug) réussis. Installé sur Nothing
+  A059 / Android 17 : affichage, liste, favoris et réglages vus en debug ; fluidité du
+  preview sur ce téléphone à mesurer.
+- 2026-12-26 — nouvel accueil (V2-03/04/05/06) : message du jour typographique, texture d'écume
+  originale (`tools/gen_texture.py`, bruit procédural, aucune image source), favoris réduits
+  à de petites icônes au trait sans nom, vue rapide des raccourcis, alphabet sur la moitié
+  basse, barre Google (l'application Google ou le navigateur fait la requête : toujours aucun
+  accès réseau). PlaybackWatcher signale toute lecture en arrière-plan sans autorisation, via
+  AudioPlaybackCallback ; le titre et la pochette demandent l'accès multimédia.
+  Fluidité du preview précédent sur Nothing A059 en usage réel : 2,2 % d'images en retard sur
+  9 310, 99e centile 27 ms (debug : 8,6 % et 150 ms). Tests : lint, 48 tests JVM, 20 tests
+  instrumentés sur émulateur, dont une lecture audio réelle. Non vérifié : pochette et titre
+  d'une vraie session, TalkBack réel, recherche Google de bout en bout.
 - Prochaine action : tester l'APK sur le téléphone cible selon la checklist ci-dessous,
   puis corriger les éventuels défauts observés. V2-07 reste optionnel (démo uniquement).
   Avant diffusion, choisir explicitement une licence open source : aucun fichier
@@ -213,6 +264,7 @@ Les applications absentes du catalogue reçoivent tout de même le fond et le ma
 
 ```bash
 ./gradlew :app:assembleDebug          # APK de debug
+./gradlew :app:assemblePreview        # optimisé, installable par-dessus le debug : juger la fluidité
 ./gradlew :app:testDebugUnitTest      # tests JVM
 ./gradlew :app:lintDebug              # lint (warningsAsErrors)
 ./gradlew :app:connectedDebugAndroidTest   # tests d'interface, appareil requis
@@ -220,6 +272,19 @@ Les applications absentes du catalogue reçoivent tout de même le fond et le ma
 
 Prérequis : JDK 17 et un SDK Android 35 (`ANDROID_HOME`, ou `sdk.dir` dans
 `local.properties`). Gradle est fourni par le wrapper, rien d'autre à installer.
+
+### Tester sur un téléphone virtuel
+
+```bash
+tools/vm.sh setup    # une fois : JDK, SDK et image Android 14 (plusieurs Go)
+tools/vm.sh start
+tools/vm.sh test     # tests instrumentés, dont tous les gestes
+tools/vm.sh run      # installe SMITH et en fait l'accueil de la VM
+tools/vm.sh stop
+```
+
+Nécessite Linux, `/dev/kvm` et Docker. Tout est rangé dans `~/.cache/smith-vm`
+(ou `SMITH_VM_DIR`) ; supprimer ce dossier désinstalle l'ensemble.
 
 ### Structure
 

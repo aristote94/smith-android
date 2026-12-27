@@ -22,4 +22,15 @@ class LauncherPreferencesTest {
         )
         assertEquals(initial.copy(favourites = listOf("a/A")), initial.toggleFavourite("a/A"))
     }
+
+    @Test fun reorderingKeepsUninstalledFavouritesInPlace() {
+        val initial = LauncherPreferences(favourites = listOf("a", "gone", "b", "c"))
+        assertEquals(listOf("c", "gone", "a", "b"), initial.reorderFavourites(listOf("c", "a", "b")).favourites)
+    }
+
+    @Test fun reorderingIgnoresUnknownOrDuplicateKeys() {
+        val initial = LauncherPreferences(favourites = listOf("a", "b"))
+        assertEquals(initial, initial.reorderFavourites(listOf("b", "x")))
+        assertEquals(initial, initial.reorderFavourites(listOf("b", "b")))
+    }
 }

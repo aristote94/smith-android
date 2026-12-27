@@ -34,4 +34,32 @@ class LauncherCatalogTest {
         assertEquals(listOf("#", "E"), sections.keys.toList())
         assertEquals(listOf(accented, editor), sections["E"])
     }
+
+    @Test fun ranksPrefixThenWordThenInitialsThenInside() {
+        fun app(label: String) = LauncherEntry("org.example.${label.hashCode()}", "Main", label)
+        val inside = app("Instagram")
+        val initials = app("Super Tapis Rouge")
+        val word = app("Jeu Station")
+        val prefix = app("Stock")
+        val all = listOf(inside, word, prefix, initials)
+        assertEquals(listOf(prefix, word, initials, inside), searchLauncherEntries(all, "st"))
+    }
+
+    @Test fun searchIgnoresAccentsBothWays() {
+        val screen = notes.copy(label = "Écran")
+        assertEquals(listOf(screen), searchLauncherEntries(listOf(screen, camera), "ecran"))
+        assertEquals(listOf(camera), searchLauncherEntries(listOf(screen, camera), "caméra"))
+    }
+
+    @Test fun sectionPositionsCountHeaders() {
+        val sections = appSections(listOf(camera, camera.copy(activityName = "B"), editor, notes))
+        assertEquals(mapOf("C" to 0, "E" to 3, "N" to 5), sectionPositions(sections))
+    }
+
+    @Test fun enterTargetsAppOnlyWhenAWordStartsWithTheQuery() {
+        assertEquals(camera, bestLauncherMatch(entries, "cam"))
+        assertEquals(null, bestLauncherMatch(entries, "example"))
+        assertEquals(null, bestLauncherMatch(entries, "camera pas chère"))
+        assertEquals(null, bestLauncherMatch(entries, " "))
+    }
 }
