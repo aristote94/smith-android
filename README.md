@@ -181,7 +181,7 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   paysage, police à 160 % et index à gauche contrôlés par captures. Non vérifiés :
   téléphone physique, ressenti du retour tactile, fluidité, TalkBack réel, session média
   réelle, photo de fond, APK release (R8). CI non exécutée sur ce lot.
-- 2026-12-26 — fluidité, après 13ac834. Parcourir l'alphabet ne recompose plus l'écran ni
+- 2026-12-26 — fluidité, après b04ea9d. Parcourir l'alphabet ne recompose plus l'écran ni
   les lignes, les pictogrammes de glissement ne sont composés que pendant le geste et les
   icônes sont préchargées. Type de build `preview` (R8, signature debug, non distribuable).
   Émulateur, images en retard avant (debug) → après (preview), deux passages chacun :
