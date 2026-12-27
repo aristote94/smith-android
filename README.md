@@ -48,14 +48,15 @@ geste a un équivalent sans geste (bouton, menu ou action TalkBack).
 
 | Geste | Effet | Sans geste |
 |---|---|---|
-| Glisser sur l'alphabet | L'index se creuse en vague, la liste suit la lettre ; ★ ramène à l'accueil | Actions TalkBack par lettre |
+| Glisser sur l'alphabet (moitié basse de l'écran) | L'index se creuse en vague, la liste suit la lettre ; ★ ramène à l'accueil | Actions TalkBack par lettre |
 | Tirer l'accueil vers le haut, ou glisser une zone vide vers la gauche | Toutes les applications | Bouton de la barre basse |
-| Tirer l'accueil vers le bas | Recherche, clavier ouvert ; Entrée lance le premier résultat | Champ de la barre basse |
+| Tirer l'accueil vers le bas | Recherche, clavier ouvert ; Entrée ouvre l'application visée, sinon cherche sur Google | Barre Google en bas |
 | Tirer la liste ou la recherche vers le bas | Retour à l'accueil | Bouton Fermer, Retour, Home |
-| Glisser une application vers la droite, ou la maintenir | Options : raccourcis, favori, infos | Action TalkBack |
+| Glisser un favori vers la droite, ou le maintenir | Vue rapide : nom, raccourcis, options | Action TalkBack |
+| Glisser une application de la liste vers la droite, ou la maintenir | Options : raccourcis, favori, infos | Action TalkBack |
 | Glisser une application vers la gauche dans la liste | Ajoute ou retire le favori | Menu d'options |
 | Maintenir un favori puis le déplacer | Change l'ordre | Actions TalkBack Monter/Descendre |
-| Glisser le titre en cours | Piste précédente ou suivante | Boutons de lecture |
+| Glisser l'afficheur de lecture | Piste précédente ou suivante | Bouton Suivant, action TalkBack Précédent |
 | Maintenir une zone vide | Personnaliser | Bouton en haut de l'accueil |
 
 Les raccourcis d'applications ne sont fournis par Android qu'au launcher par défaut. Double
@@ -180,6 +181,24 @@ que le code compile. Ne pas fusionner dans `main` sans revue.
   paysage, police à 160 % et index à gauche contrôlés par captures. Non vérifiés :
   téléphone physique, ressenti du retour tactile, fluidité, TalkBack réel, session média
   réelle, photo de fond, APK release (R8). CI non exécutée sur ce lot.
+- 2026-12-26 — fluidité, après 13ac834. Parcourir l'alphabet ne recompose plus l'écran ni
+  les lignes, les pictogrammes de glissement ne sont composés que pendant le geste et les
+  icônes sont préchargées. Type de build `preview` (R8, signature debug, non distribuable).
+  Émulateur, images en retard avant (debug) → après (preview), deux passages chacun :
+  défilement 12–15 % → 6–7 %, alphabet 9–12 % → 2–3 %. Un à-coup subsiste à l'ouverture de la
+  liste. Lint, 47 tests JVM et 17 tests instrumentés (debug) réussis. Installé sur Nothing
+  A059 / Android 17 : affichage, liste, favoris et réglages vus en debug ; fluidité du
+  preview sur ce téléphone à mesurer.
+- 2026-12-26 — nouvel accueil (V2-03/04/05/06) : message du jour typographique, texture d'écume
+  originale (`tools/gen_texture.py`, bruit procédural, aucune image source), favoris réduits
+  à de petites icônes au trait sans nom, vue rapide des raccourcis, alphabet sur la moitié
+  basse, barre Google (l'application Google ou le navigateur fait la requête : toujours aucun
+  accès réseau). PlaybackWatcher signale toute lecture en arrière-plan sans autorisation, via
+  AudioPlaybackCallback ; le titre et la pochette demandent l'accès multimédia.
+  Fluidité du preview précédent sur Nothing A059 en usage réel : 2,2 % d'images en retard sur
+  9 310, 99e centile 27 ms (debug : 8,6 % et 150 ms). Tests : lint, 48 tests JVM, 20 tests
+  instrumentés sur émulateur, dont une lecture audio réelle. Non vérifié : pochette et titre
+  d'une vraie session, TalkBack réel, recherche Google de bout en bout.
 - Prochaine action : tester l'APK sur le téléphone cible selon la checklist ci-dessous,
   puis corriger les éventuels défauts observés. V2-07 reste optionnel (démo uniquement).
   Avant diffusion, choisir explicitement une licence open source : aucun fichier
@@ -245,6 +264,7 @@ Les applications absentes du catalogue reçoivent tout de même le fond et le ma
 
 ```bash
 ./gradlew :app:assembleDebug          # APK de debug
+./gradlew :app:assemblePreview        # optimisé, installable par-dessus le debug : juger la fluidité
 ./gradlew :app:testDebugUnitTest      # tests JVM
 ./gradlew :app:lintDebug              # lint (warningsAsErrors)
 ./gradlew :app:connectedDebugAndroidTest   # tests d'interface, appareil requis

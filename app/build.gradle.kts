@@ -77,6 +77,15 @@ android {
             )
             signingConfig = signingConfigs.findByName("release")
         }
+        // Essais de fluidité : code optimisé comme en release, mais signé et identifié comme
+        // le debug, donc installable par-dessus lui sans perdre les réglages. Non distribuable.
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-preview"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
     }
 
     buildFeatures {

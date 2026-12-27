@@ -14,6 +14,8 @@ data class LauncherPreferences(
     val highContrast: Boolean = false,
     val indexOnLeft: Boolean = false,
     val haptics: Boolean = true,
+    val texture: Boolean = true,
+    val lineIcons: Boolean = true,
 ) {
     fun toggleFavourite(key: String): LauncherPreferences = copy(
         favourites = if (key in favourites) favourites.filterNot { it == key } else favourites + key,
@@ -47,6 +49,8 @@ class LauncherPreferenceStore(context: Context) {
         compactClock = storage.getBoolean("compact_clock", false),
         indexOnLeft = storage.getBoolean("index_on_left", false),
         haptics = storage.getBoolean("haptics", true),
+        texture = storage.getBoolean("texture", true),
+        lineIcons = storage.getBoolean("line_icons", true),
     )
 
     fun write(value: LauncherPreferences) {
@@ -59,6 +63,8 @@ class LauncherPreferenceStore(context: Context) {
             .putBoolean("compact_clock", value.compactClock)
             .putBoolean("index_on_left", value.indexOnLeft)
             .putBoolean("haptics", value.haptics)
+            .putBoolean("texture", value.texture)
+            .putBoolean("line_icons", value.lineIcons)
             .apply()
     }
 }

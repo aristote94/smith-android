@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -29,6 +31,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.Normalizer
@@ -115,9 +118,11 @@ internal fun AppIndex(
         val step = maxHeight / letters.size
         val stepPx = with(density) { step.toPx() }
         val reach = with(density) { (if (onLeft) 72.dp else (-72).dp).toPx() }
-        val minimum = with(density) { 15.sp.toDp() }
-        // Écran bas ou grande police : une lettre sur n au repos, toutes sous le doigt.
-        val stride = kotlin.math.ceil(minimum / step).toInt().coerceAtLeast(1)
+        // Lettres ajustées à la hauteur : l'index tient sous le pouce et la vague les agrandit.
+        val letterSize = with(density) { minOf(11.sp.toPx(), stepPx * 0.74f).toSp() }
+        val growth = with(density) { (26.dp.toPx() / letterSize.toPx() - 1f).coerceIn(1f, 2.6f) }
+        // Écran très bas (paysage) : une lettre sur n au repos, toutes sous le doigt.
+        val stride = kotlin.math.ceil(9.dp / step).toInt().coerceAtLeast(1)
         Column(Modifier.fillMaxHeight()) {
             letters.forEachIndexed { index, letter ->
                 Box(
@@ -128,13 +133,23 @@ internal fun AppIndex(
                         val wave = strength * exp(-distance * distance / 2f)
                         translationX = reach * wave
                         translationY = distance * wave * sigma * 0.7f
-                        scaleX = 1f + wave
+                        scaleX = 1f + growth * wave
                         scaleY = scaleX
-                        alpha = if (index % stride == 0) 0.6f + 0.4f * wave.coerceIn(0f, 1f) else wave.coerceIn(0f, 1f)
+                        alpha = if (index % stride == 0) 0.8f + 0.2f * wave.coerceIn(0f, 1f) else wave.coerceIn(0f, 1f)
                     },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(letter, color = Color.White, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1, softWrap = false)
+                    Text(
+                        letter,
+                        color = Color.White,
+                        fontSize = letterSize,
+                        lineHeight = letterSize,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        // Lisible aussi au-dessus de la texture ou d'une photo claire.
+                        style = LocalTextStyle.current.copy(shadow = Shadow(Color.Black, blurRadius = 10f)),
+                    )
                 }
             }
         }

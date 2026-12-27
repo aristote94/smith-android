@@ -126,6 +126,14 @@ internal fun SettingsSheet(preferences: LauncherPreferences, actions: LauncherAc
             }
             SheetRow(stringResource(R.string.launcher_clear_wallpaper), onClick = actions.clearWallpaper)
         }
+        if (preferences.wallpaperUri == null) {
+            SheetSwitch(R.string.launcher_texture, preferences.texture) {
+                actions.preferences(preferences.copy(texture = it))
+            }
+        }
+        SheetSwitch(R.string.launcher_line_icons, preferences.lineIcons) {
+            actions.preferences(preferences.copy(lineIcons = it))
+        }
         SheetSwitch(R.string.launcher_icons_smith, preferences.smithIcons) {
             actions.preferences(preferences.copy(smithIcons = it))
         }

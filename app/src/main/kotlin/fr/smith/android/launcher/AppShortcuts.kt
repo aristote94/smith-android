@@ -18,8 +18,14 @@ class AppShortcuts(context: Context) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
     private val density = context.resources.displayMetrics.densityDpi
 
+    fun allowed(): Boolean = try {
+        launcherApps?.hasShortcutHostPermission() == true
+    } catch (_: IllegalStateException) {
+        false
+    }
+
     fun read(entry: LauncherEntry): List<AppShortcut> = try {
-        if (launcherApps?.hasShortcutHostPermission() != true) {
+        if (launcherApps == null || !allowed()) {
             emptyList()
         } else {
             val query = LauncherApps.ShortcutQuery()

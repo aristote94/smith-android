@@ -67,7 +67,7 @@ internal fun LauncherBar(
             }
         } else {
             Surface(onSearch, field, color = BarColor, contentColor = Color(0xFFC6CBCD), shape = shape) {
-                BarContent { Text(stringResource(R.string.launcher_search), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                BarContent { Text(stringResource(R.string.launcher_search_google), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
         when (pane) {
@@ -81,7 +81,7 @@ internal fun LauncherBar(
 @Composable
 private fun SearchField(query: String, onQuery: (String) -> Unit, onSubmit: () -> Unit) {
     val focus = remember { FocusRequester() }
-    val label = stringResource(R.string.launcher_search)
+    val label = stringResource(R.string.launcher_search_google)
     LaunchedEffect(Unit) { focus.requestFocus() }
     BasicTextField(
         value = query,

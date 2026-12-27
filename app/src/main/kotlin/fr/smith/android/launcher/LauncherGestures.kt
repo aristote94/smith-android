@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -144,6 +145,7 @@ internal fun SwipeRow(
 ) {
     val threshold = with(LocalDensity.current) { 56.dp.toPx() }
     var offset by remember { mutableFloatStateOf(0f) }
+    val direction by remember { derivedStateOf { sign(offset) } }
     val right by rememberUpdatedState(toRight)
     val left by rememberUpdatedState(toLeft)
     val drag = rememberDraggableState { delta ->
@@ -166,8 +168,9 @@ internal fun SwipeRow(
             },
         ),
     ) {
-        SwipeGlyph(toRight.icon, Modifier.align(AbsoluteAlignment.CenterLeft)) { offset / threshold }
-        SwipeGlyph(toLeft.icon, Modifier.align(AbsoluteAlignment.CenterRight)) { -offset / threshold }
+        // Composés seulement pendant le geste : deux vecteurs de moins par ligne au défilement.
+        if (direction > 0) SwipeGlyph(toRight.icon, Modifier.align(AbsoluteAlignment.CenterLeft)) { offset / threshold }
+        if (direction < 0) SwipeGlyph(toLeft.icon, Modifier.align(AbsoluteAlignment.CenterRight)) { -offset / threshold }
         Box(
             Modifier.graphicsLayer { translationX = offset },
             contentAlignment = Alignment.CenterStart,

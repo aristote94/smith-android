@@ -22,6 +22,13 @@ fun searchLauncherEntries(entries: List<LauncherEntry>, query: String): List<Lau
         .sortedBy { it.first }.map { it.second }
 }
 
+/** Application que vise sans ambiguïté la saisie (début d'un mot) ; sinon la recherche part sur le web. */
+fun bestLauncherMatch(entries: List<LauncherEntry>, query: String): LauncherEntry? {
+    val needle = query.trim().searchable()
+    if (needle.isEmpty()) return null
+    return searchLauncherEntries(entries, query).firstOrNull()?.takeIf { (searchRank(it, needle) ?: 9) <= 1 }
+}
+
 /** Du plus au moins pertinent ; null si l'application ne correspond pas. */
 private fun searchRank(entry: LauncherEntry, needle: String): Int? {
     val label = entry.label.trim().searchable()

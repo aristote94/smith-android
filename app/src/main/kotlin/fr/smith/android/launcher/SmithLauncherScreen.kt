@@ -2,6 +2,7 @@ package fr.smith.android.launcher
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -25,6 +28,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import fr.smith.android.R
 
 internal data class LauncherActions(
@@ -43,6 +47,8 @@ internal data class LauncherActions(
     val shortcuts: suspend (LauncherEntry) -> List<AppShortcut> = { emptyList() },
     val launchShortcut: (AppShortcut) -> Unit = {},
     val calendar: () -> Unit = {},
+    val shortcutsAllowed: () -> Boolean = { true },
+    val searchWeb: (String) -> Unit = {},
 )
 
 /** PICK est la liste des applications, où toucher une ligne choisit un favori. */
@@ -62,7 +68,7 @@ internal fun SmithLauncherScreen(
     var query by rememberSaveable(resetToken) { mutableStateOf("") }
     var settingsOpen by rememberSaveable(resetToken) { mutableStateOf(false) }
     var menuKey by rememberSaveable(resetToken) { mutableStateOf<String?>(null) }
-    var scrubbed by remember(resetToken) { mutableStateOf<String?>(null) }
+    val scrubbed = remember(resetToken) { mutableStateOf<String?>(null) }
 
     val haptics = rememberLauncherHaptics(preferences.haptics)
     val sections = remember(entries) { appSections(entries.orEmpty()) }
@@ -79,15 +85,25 @@ internal fun SmithLauncherScreen(
         haptics.tick()
         actions.preferences(preferences.toggleFavourite(it.key))
     }
-    val rows = AppRowActions(
-        open = { goHome(); actions.launch(it) },
-        menu = { menuKey = it.key },
-        toggleFavourite = toggleFavourite,
-    )
+    // Instance stable : sinon chaque recomposition de l'écran entraîne toutes les lignes.
+    val rows = remember(goHome, actions, toggleFavourite) {
+        AppRowActions(
+            open = { goHome(); actions.launch(it) },
+            menu = { menuKey = it.key },
+            toggleFavourite = toggleFavourite,
+        )
+    }
+    val focus = remember(scrubbed) { { scrubbed.value } }
+    val target = remember(entries, query) { bestLauncherMatch(entries.orEmpty(), query) }
+    val searchWeb = {
+        val words = query.trim()
+        goHome()
+        actions.searchWeb(words)
+    }
     BackHandler { goHome() }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        HomeBackdrop(preferences)
+        HomeBackdrop(preferences, quiet = pane != LauncherPane.HOME)
         Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
             Box(Modifier.weight(1f)) {
                 AnimatedContent(
@@ -107,7 +123,6 @@ internal fun SmithLauncherScreen(
                             canPick = !entries.isNullOrEmpty(),
                             clock = remember(entries) { entries?.firstOrNull { it.packageName in CLOCK_PACKAGES } },
                             preferences = preferences,
-                            media = media,
                             haptics = haptics,
                             rows = rows,
                             actions = actions,
@@ -121,6 +136,9 @@ internal fun SmithLauncherScreen(
                             results = remember(entries, query, favourites) {
                                 if (query.isBlank()) favourites.ifEmpty { entries } else searchLauncherEntries(entries, query)
                             },
+                            query = query,
+                            target = target,
+                            onWeb = searchWeb,
                             preferences = preferences,
                             haptics = haptics,
                             rows = rows,
@@ -130,7 +148,7 @@ internal fun SmithLauncherScreen(
                             sections = sections,
                             state = appsState,
                             picking = pane == LauncherPane.PICK,
-                            focus = scrubbed,
+                            focus = focus,
                             preferences = preferences,
                             haptics = haptics,
                             rows = rows,
@@ -145,10 +163,13 @@ internal fun SmithLauncherScreen(
                         onLeft = preferences.indexOnLeft,
                         haptics = haptics,
                         modifier = Modifier
-                            .align(if (preferences.indexOnLeft) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight)
-                            .fillMaxHeight(0.86f),
+                            // En bas, sur la moitié de l'écran : tout l'alphabet d'un seul geste du pouce.
+                            .align(if (preferences.indexOnLeft) AbsoluteAlignment.BottomLeft else AbsoluteAlignment.BottomRight)
+                            .padding(bottom = 8.dp)
+                            .heightIn(min = 300.dp)
+                            .fillMaxHeight(0.5f),
                     ) { letter ->
-                        scrubbed = letter
+                        scrubbed.value = letter
                         if (letter == INDEX_HOME) {
                             goHome()
                         } else if (letter != null) {
@@ -158,12 +179,18 @@ internal fun SmithLauncherScreen(
                     }
                 }
             }
+            AnimatedVisibility(pane == LauncherPane.HOME && media.hasSession) {
+                NowPlaying(media, actions, haptics) {
+                    val player = entries?.firstOrNull { it.packageName == media.packageName }
+                    if (player != null) actions.launch(player) else if (!media.connected) actions.mediaSettings()
+                }
+            }
             LauncherBar(
                 pane = pane,
                 query = query,
                 onQuery = { query = it },
                 onSubmit = {
-                    if (query.isNotBlank()) searchLauncherEntries(entries.orEmpty(), query).firstOrNull()?.let(rows.open)
+                    if (query.isNotBlank()) target?.let(rows.open) ?: searchWeb()
                 },
                 onSearch = search,
                 onApps = showApps,

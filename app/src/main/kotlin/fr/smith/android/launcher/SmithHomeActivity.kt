@@ -1,12 +1,15 @@
 package fr.smith.android.launcher
 
+import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
@@ -30,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -38,6 +42,7 @@ class SmithHomeActivity : ComponentActivity() {
     private val catalog by lazy { LauncherCatalog(this) }
     private val preferenceStore by lazy { LauncherPreferenceStore(this) }
     private val shortcuts by lazy { AppShortcuts(this) }
+    private val playback by lazy { PlaybackWatcher(this) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var refreshJob: Job? = null
     private var entries by mutableStateOf<List<LauncherEntry>?>(null)
@@ -64,7 +69,9 @@ class SmithHomeActivity : ComponentActivity() {
         preferences = preferenceStore.read()
         setContent {
             SmithTheme {
-                val media by LauncherMedia.state.collectAsStateWithLifecycle()
+                val session by LauncherMedia.state.collectAsStateWithLifecycle()
+                val heard by playback.state.collectAsStateWithLifecycle()
+                val media = if (session.connected) session else heard
                 SmithLauncherScreen(
                     entries = entries,
                     failed = failed,
@@ -80,13 +87,15 @@ class SmithHomeActivity : ComponentActivity() {
                         chooseWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },
                         clearWallpaper = ::clearSelectedWallpaper,
                         mediaSettings = ::openMediaSettings,
-                        mediaToggle = LauncherMedia::toggle,
-                        mediaPrevious = LauncherMedia::previous,
-                        mediaNext = LauncherMedia::next,
+                        mediaToggle = { if (session.connected) LauncherMedia.toggle() else playback.toggle() },
+                        mediaPrevious = { if (session.connected) LauncherMedia.previous() else playback.previous() },
+                        mediaNext = { if (session.connected) LauncherMedia.next() else playback.next() },
                         appInfo = { if (!shortcuts.openInfo(it)) unavailable() },
                         shortcuts = { withContext(Dispatchers.IO) { shortcuts.read(it) } },
                         launchShortcut = { if (!shortcuts.launch(it)) unavailable() },
                         calendar = ::openCalendar,
+                        shortcutsAllowed = shortcuts::allowed,
+                        searchWeb = ::searchWeb,
                     ),
                 )
             }
@@ -100,6 +109,16 @@ class SmithHomeActivity : ComponentActivity() {
         }
         ContextCompat.registerReceiver(this, packagesChanged, filter, ContextCompat.RECEIVER_EXPORTED)
         registered = true
+    }
+
+    override fun onStart() {
+        super.onStart()
+        playback.start()
+    }
+
+    override fun onStop() {
+        playback.stop()
+        super.onStop()
     }
 
     override fun onResume() {
@@ -125,7 +144,15 @@ class SmithHomeActivity : ComponentActivity() {
         failed = false
         refreshJob = scope.launch {
             try {
-                entries = withContext(Dispatchers.IO) { catalog.read() }
+                val read = withContext(Dispatchers.IO) { catalog.read() }
+                entries = read
+                // Icônes prêtes avant le premier défilement ; déjà en cache, le parcours est immédiat.
+                withContext(Dispatchers.IO) {
+                    read.forEach {
+                        ensureActive()
+                        LauncherIconCache.load(applicationContext, it)
+                    }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: RuntimeException) {
@@ -149,6 +176,25 @@ class SmithHomeActivity : ComponentActivity() {
         refresh()
     }
 
+    /** SMITH n'a pas accès au réseau : la requête part dans l'application Google, sinon le navigateur. */
+    private fun searchWeb(query: String) {
+        val google = Intent(Intent.ACTION_WEB_SEARCH)
+            .setPackage("com.google.android.googlequicksearchbox")
+            .putExtra(SearchManager.QUERY, query)
+        val page = Uri.parse("https://www.google.com/search").buildUpon().appendQueryParameter("q", query).build()
+        for (intent in listOf(google, Intent(Intent.ACTION_VIEW, page))) {
+            try {
+                startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Essaie la suivante.
+            } catch (_: SecurityException) {
+                // Idem : activité présente mais non accessible.
+            }
+        }
+        unavailable()
+    }
+
     private fun openCalendar() {
         try {
             startActivity(
@@ -169,6 +215,19 @@ class SmithHomeActivity : ComponentActivity() {
     }
 
     private fun openMediaSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // Directement la page de SMITH, plutôt que la liste de toutes les applications.
+            val service = ComponentName(this, SmithMediaListener::class.java).flattenToString()
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                        .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, service),
+                )
+                return
+            } catch (_: ActivityNotFoundException) {
+                // Certains constructeurs n'ont que la liste.
+            }
+        }
         try {
             startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         } catch (_: ActivityNotFoundException) {
