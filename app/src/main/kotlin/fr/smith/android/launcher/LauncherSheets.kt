@@ -142,6 +142,9 @@ internal fun SettingsSheet(
                 actions.preferences(preferences.copy(texture = it))
             }
         }
+        SheetSwitch(R.string.launcher_badges, preferences.badges) {
+            actions.preferences(preferences.copy(badges = it))
+        }
         SheetSwitch(R.string.launcher_line_icons, preferences.lineIcons) {
             actions.preferences(preferences.copy(lineIcons = it))
         }

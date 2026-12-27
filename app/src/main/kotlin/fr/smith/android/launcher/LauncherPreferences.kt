@@ -16,6 +16,7 @@ data class LauncherPreferences(
     val haptics: Boolean = true,
     val texture: Boolean = false,
     val systemWallpaper: Boolean = true,
+    val badges: Boolean = true,
     val lineIcons: Boolean = true,
 ) {
     val showsSystemWallpaper: Boolean get() = systemWallpaper && wallpaperUri == null
@@ -55,6 +56,7 @@ class LauncherPreferenceStore(context: Context) {
         // Old builds wrote texture=true even when the user never chose it.
         systemWallpaper = storage.getBoolean("system_wallpaper", storage.getBoolean("texture", true)),
         texture = storage.contains("system_wallpaper") && storage.getBoolean("texture", false),
+        badges = storage.getBoolean("badges", true),
         lineIcons = storage.getBoolean("line_icons", true),
     )
 
@@ -70,6 +72,7 @@ class LauncherPreferenceStore(context: Context) {
             .putBoolean("haptics", value.haptics)
             .putBoolean("system_wallpaper", value.systemWallpaper)
             .putBoolean("texture", value.texture)
+            .putBoolean("badges", value.badges)
             .putBoolean("line_icons", value.lineIcons)
             .apply()
     }
