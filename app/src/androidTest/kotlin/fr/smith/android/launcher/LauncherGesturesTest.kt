@@ -39,6 +39,9 @@ class LauncherGesturesTest {
     private var launched: LauncherEntry? = null
     private var searched: String? = null
     private var skipped = 0
+    private var battery = BatteryReport(level = 82)
+    private var asked = 0
+    private var inspected: LauncherEntry? = null
 
     private fun text(id: Int, vararg args: Any) = context.getString(id, *args)
     private fun button(id: Int) = compose.onNodeWithContentDescription(text(id))
@@ -59,6 +62,9 @@ class LauncherGesturesTest {
             clearWallpaper = {},
             mediaNext = { skipped++ },
             searchWeb = { searched = it },
+            appInfo = { inspected = it },
+            battery = { battery },
+            usageAccess = { asked++ },
         )
         compose.setContent {
             SmithTheme {
@@ -236,6 +242,40 @@ class LauncherGesturesTest {
         showLauncher(1)
         compose.onRoot().performTouchInput { longClick(Offset(width * 0.4f, height * 0.5f)) }
         compose.onNodeWithText(text(R.string.launcher_appearance)).assertIsDisplayed()
+    }
+
+    @Test fun batteryOpensFromHomeAndAsksForAccess() {
+        showLauncher(1)
+        openBattery()
+        compose.onNodeWithText(text(R.string.launcher_usage_allow)).performClick()
+        compose.runOnIdle { assertEquals(1, asked) }
+    }
+
+    @Test fun batteryListsMostUsedAppsAndOpensTheirSettings() {
+        battery = BatteryReport(
+            level = 82,
+            usage = listOf(
+                AppUsage(alphabet[2].packageName, 135 * 60_000L),
+                AppUsage("org.example.hidden", 90 * 60_000L),
+                AppUsage(alphabet[0].packageName, 12 * 60_000L),
+                AppUsage(alphabet[1].packageName, 30_000L),
+            ),
+        )
+        showLauncher()
+        openBattery()
+        compose.onNodeWithText(text(R.string.launcher_hours, 2, 15)).assertIsDisplayed()
+        app(1).assertDoesNotExist()
+        app(0).performClick()
+        compose.waitUntil { inspected != null }
+        assertEquals(alphabet[0], inspected)
+    }
+
+    private fun openBattery() {
+        val label = text(R.string.launcher_battery_title)
+        compose.onNode(
+            SemanticsMatcher("ouvre « $label »") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label },
+        ).performClick()
+        compose.onNodeWithText(label).assertIsDisplayed()
     }
 
     @Test fun indexMovesToLeftSideAndStillReachesLastLetter() {
